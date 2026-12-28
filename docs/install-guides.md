@@ -5,7 +5,7 @@ then open the linked runbook — do not mix production and local steps.
 
 Canonical product map (subdomains, licensing, identity): [site-plan.md](./site-plan.md).
 Visibility map (request path, what we build vs official images): [architecture.md](./architecture.md).
-Honest remaining gaps (backups, empty IdP, blog/shop not in production Compose)
+Honest remaining gaps (backups drill, empty IdP, shop not in production Compose)
 live at the top of [architecture.md](./architecture.md#remaining-gaps).
 Per-module auto-deploy on `main`: [deployment/ci-cd.md](./deployment/ci-cd.md).
 
@@ -28,7 +28,7 @@ Per-module auto-deploy on `main`: [deployment/ci-cd.md](./deployment/ci-cd.md).
 
 ## Path A — Production go-live
 
-Bring `stagea-stuff.com` online on one Linux VPS.
+Bring `stageastuff.com` online on one Linux VPS.
 
 **Do not paste or follow a second runbook here.** The operator checklist is
 **[deployment/GO_LIVE.md](./deployment/GO_LIVE.md)**.
@@ -95,13 +95,13 @@ In-tree Submodule READMEs are present only after `git submodule update --init`
 
 | Module | Repo path | Production host | Local install guide | Upstream / in-tree README |
 | :--- | :--- | :--- | :--- | :--- |
-| **Astro Shell** / **Shell Edge** (not a Submodule) | `shell/` | `stagea-stuff.com` (apex). `www` and `app` redirect to apex. | [../shell/README.md](../shell/README.md) | In-house. [shell/README.md](../shell/README.md) |
-| Forum (NodeBB) | `forum/` | `forum.stagea-stuff.com` | [deployment/services_setup.md](./deployment/services_setup.md) §1 | [forum/README.md](../forum/README.md) · [github.com/NodeBB/NodeBB](https://github.com/NodeBB/NodeBB) |
-| Wiki (MediaWiki) | `wiki/` | `wiki.stagea-stuff.com` | [deployment/services_setup.md](./deployment/services_setup.md) §2 | [wiki/README.md](../wiki/README.md) · [github.com/wikimedia/mediawiki](https://github.com/wikimedia/mediawiki) |
-| Blog (Ghost) | `blog/` | `blog.stagea-stuff.com` (Phase 2 — **not** in production Compose yet) | [deployment/services_setup.md](./deployment/services_setup.md) §3 | [blog/README.md](../blog/README.md) · [github.com/TryGhost/Ghost](https://github.com/TryGhost/Ghost) |
-| Shop (Saleor Storefront) | `shop/` | `shop.stagea-stuff.com` (Phase 3 — **not** in production Compose yet) | [shop-setup.md](./shop-setup.md) | [shop/README.md](../shop/README.md) · [github.com/saleor/storefront](https://github.com/saleor/storefront) |
-| **Keycloak OIDC IdP** | `auth/` | `auth.stagea-stuff.com` | **Not populated** | Planned. Empty directory. See [site-plan.md §3](./site-plan.md#3-identity-layer) |
-| **Directus Parts API** | `parts/` | `parts.stagea-stuff.com` | **Not populated** | Planned. Empty directory. See [site-plan.md §2](./site-plan.md#2-subdomain-map) |
+| **Astro Shell** / **Shell Edge** (not a Submodule) | `shell/` | `stageastuff.com` (apex). `www` and `app` redirect to apex. | [../shell/README.md](../shell/README.md) | In-house. [shell/README.md](../shell/README.md) |
+| Forum (NodeBB) | `forum/` | `forum.stageastuff.com` | [deployment/services_setup.md](./deployment/services_setup.md) §1 | [forum/README.md](../forum/README.md) · [github.com/NodeBB/NodeBB](https://github.com/NodeBB/NodeBB) |
+| Wiki (MediaWiki) | `wiki/` | `wiki.stageastuff.com` | [deployment/services_setup.md](./deployment/services_setup.md) §2 | [wiki/README.md](../wiki/README.md) · [github.com/wikimedia/mediawiki](https://github.com/wikimedia/mediawiki) |
+| Blog (Ghost) | `blog/` | `blog.stageastuff.com` (in production Compose — slice 9) | [deployment/services_setup.md](./deployment/services_setup.md) §3 | [blog/README.md](../blog/README.md) · [github.com/TryGhost/Ghost](https://github.com/TryGhost/Ghost) |
+| Shop (Saleor Storefront) | `shop/` | `shop.stageastuff.com` (Phase 3 — **not** in production Compose yet) | [shop-setup.md](./shop-setup.md) | [shop/README.md](../shop/README.md) · [github.com/saleor/storefront](https://github.com/saleor/storefront) |
+| **Keycloak OIDC IdP** | `auth/` | `auth.stageastuff.com` | **Not populated** | Planned. Empty directory. See [site-plan.md §3](./site-plan.md#3-identity-layer) |
+| **Directus Parts API** | `parts/` | `parts.stageastuff.com` | **Not populated** | Planned. Empty directory. See [site-plan.md §2](./site-plan.md#2-subdomain-map) |
 | Production edge + Compose | `infra/` | Caddy terminates TLS for the public hosts above | Local wrappers: [infra/README.md](../infra/README.md) | Not a Submodule. Production: `infra/compose.yaml`, `infra/deploy.sh` |
 
 ---

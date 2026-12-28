@@ -1,4 +1,4 @@
-# Production Compose for stagea-stuff.com (Phase 1 + blog).
+# Production Compose for stageastuff.com (Phase 1 + blog).
 # Invoke from the repository root:
 #   docker compose -f infra/compose.yaml --env-file infra/.env up -d
 # Only Caddy publishes host ports (80/443). Everything else is internal.
@@ -222,7 +222,7 @@ services:
     expose: ["2368"]
     environment:
       # Public origin, no trailing slash. Shell nav keeps BLOG_URL (slash is fine there).
-      url: https://blog.stagea-stuff.com
+      url: https://blog.stageastuff.com
       database__client: mysql
       database__connection__host: blog-db
       database__connection__port: "3306"

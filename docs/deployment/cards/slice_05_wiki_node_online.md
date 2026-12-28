@@ -8,7 +8,7 @@
 
 ## 🎯 1. Overview & Why This Increment
 
-Add official MediaWiki plus MariaDB, persist `LocalSettings.php` in a named volume, and route `wiki.stagea-stuff.com`. After this slice, **Phase 1 is content-complete**: apex Astro Shell + forum + wiki are live.
+Add official MediaWiki plus MariaDB, persist `LocalSettings.php` in a named volume, and route `wiki.stageastuff.com`. After this slice, **Phase 1 is content-complete**: apex Astro Shell + forum + wiki are live.
 
 **Submodules** (`wiki/`) stay unused. Production never builds MediaWiki from this repo.
 
@@ -21,7 +21,7 @@ Add official MediaWiki plus MariaDB, persist `LocalSettings.php` in a named volu
 | Path | Action | Why |
 | :--- | :--- | :--- |
 | `infra/compose.yaml` | **Change** | Add `wiki` and `wiki-db`. No host `ports:` on either. |
-| `infra/Caddyfile` | **Change** | Add `wiki.stagea-stuff.com` → `wiki:80`. |
+| `infra/Caddyfile` | **Change** | Add `wiki.stageastuff.com` → `wiki:80`. |
 | `infra/.env.example` | **Change** | Append MariaDB + MediaWiki DB keys. |
 | `infra/.env` | **Change on the host** | Unique passwords (`openssl rand -base64 32`). Never reuse the forum Redis password. |
 | `infra/README.md` | **Change** | Document installer + how `LocalSettings.php` lands in `wiki_config`. |
@@ -86,24 +86,24 @@ Open item from [production_plan.md §10](../production_plan.md#10-open-items-for
 
 If the implementer prefers a narrower mount, use `wiki_config` at `/var/www/html/LocalSettings.php` via a subpath or a tiny wrapper that copies `/persist/LocalSettings.php` into place — but the volume **name** must remain `wiki_config`.
 
-Installer (one-time, human): open `https://wiki.stagea-stuff.com`, run the web installer, DB host `wiki-db`, name/user/password from `.env`. Download `LocalSettings.php` and persist it into `wiki_config` as above.
+Installer (one-time, human): open `https://wiki.stageastuff.com`, run the web installer, DB host `wiki-db`, name/user/password from `.env`. Download `LocalSettings.php` and persist it into `wiki_config` as above.
 
 ### Caddy routes (add)
 
 ```caddy
-wiki.stagea-stuff.com {
+wiki.stageastuff.com {
     reverse_proxy wiki:80
     header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
 }
 ```
 
-Confirm `dig +short wiki.stagea-stuff.com` before reload.
+Confirm `dig +short wiki.stageastuff.com` before reload.
 
 ### Env vars (append)
 
 ```bash
 # Wiki (MediaWiki) — official image, not the wiki/ Submodule
-WIKI_URL=https://wiki.stagea-stuff.com/
+WIKI_URL=https://wiki.stageastuff.com/
 WIKI_DB_NAME=mediawiki
 WIKI_DB_USER=wiki
 WIKI_DB_PASSWORD=change-me
@@ -117,7 +117,7 @@ WIKI_DB_ROOT_PASSWORD=change-me
 | Check | Expect |
 | :--- | :--- |
 | `wiki-db` | `healthy`; no host `:3306` |
-| `wiki` | `healthy` after `LocalSettings.php` is in place; `https://wiki.stagea-stuff.com` is the wiki |
+| `wiki` | `healthy` after `LocalSettings.php` is in place; `https://wiki.stageastuff.com` is the wiki |
 | Edit persist | An edit survives `down` (no `-v`) + escape-hatch `up -d` |
 | Host reboot | After `sudo reboot`, Caddy + shell + forum + wiki return without a human (`restart: unless-stopped`) |
 | Isolation | MariaDB unreachable from outside the VPS |
@@ -132,7 +132,7 @@ Official `mediawiki` and `mariadb` only. Never `build: ../wiki`. Never `:latest`
 
 From [production_plan.md §7 slice 5](../production_plan.md#slice-5--wiki-node-online):
 
-1. **Demo**: `https://wiki.stagea-stuff.com` serves a wiki; an edit survives a redeploy (`down` without `-v`, then escape-hatch `up -d`).
+1. **Demo**: `https://wiki.stageastuff.com` serves a wiki; an edit survives a redeploy (`down` without `-v`, then escape-hatch `up -d`).
 2. **Test**: MariaDB is unreachable from outside; the wiki survives a host reboot unattended.
 3. `LocalSettings.php` lives in `wiki_config`, not in git.
 4. `wiki/` Submodule is not cloned, built, or bind-mounted.

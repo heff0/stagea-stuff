@@ -8,7 +8,7 @@
 
 ## 🎯 1. Overview & Why This Increment
 
-Phase 3 only. Stand up the **Keycloak OIDC IdP** (official `keycloak` image + its database) at `auth.stagea-stuff.com`, then migrate the forum, wiki, and Shell Edge to OIDC **one service at a time**. Separately, stand up Saleor (Saleor Cloud or self-hosted saleor-platform) and point the storefront at `shop.stagea-stuff.com`. The **Directus Parts API** is the same phase on the service map (`parts.stagea-stuff.com`) — add it only when the parts catalogue is actually needed; do not bundle it as a prerequisite for SSO.
+Phase 3 only. Stand up the **Keycloak OIDC IdP** (official `keycloak` image + its database) at `auth.stageastuff.com`, then migrate the forum, wiki, and Shell Edge to OIDC **one service at a time**. Separately, stand up Saleor (Saleor Cloud or self-hosted saleor-platform) and point the storefront at `shop.stageastuff.com`. The **Directus Parts API** is the same phase on the service map (`parts.stageastuff.com`) — add it only when the parts catalogue is actually needed; do not bundle it as a prerequisite for SSO.
 
 Identity migration on an empty platform is pure cost. Saleor roughly doubles the host memory footprint. **Do not begin this slice until at least two Phase 1 services have real users.**
 
@@ -21,7 +21,7 @@ Canonical identity intent: [site-plan.md §3](../../site-plan.md#3-identity-laye
 | Path | Action (when this slice starts) |
 | :--- | :--- |
 | `infra/compose.yaml` | **Change** — add `auth` (official `keycloak`, pinned) + `auth-db`; later `shop` storefront. No host `ports:` except Caddy. Volume `auth_db_data`. |
-| `infra/Caddyfile` | **Change** — `auth.stagea-stuff.com`, `shop.stagea-stuff.com`. |
+| `infra/Caddyfile` | **Change** — `auth.stageastuff.com`, `shop.stageastuff.com`. |
 | `infra/.env.example` | **Change** — replace Phase 1 Keycloak placeholders with real realm/client secrets; Saleor API URL. |
 | `infra/deploy.sh` | **Change** — required keys, health-wait, summary URLs. |
 | `shell/` | **Change** — point Astro Shell OIDC at the live Keycloak OIDC IdP (`AUTH_*` already named). |
@@ -34,7 +34,7 @@ Migrate in order: Keycloak up → Shell Edge → forum → wiki (each step indep
 
 ## 📋 3. MVP Acceptance Criteria
 
-1. **Demo**: one login at `auth.stagea-stuff.com` carries across the apex and the forum.
+1. **Demo**: one login at `auth.stageastuff.com` carries across the apex and the forum.
 2. **Test**: each service's migration to OIDC is independently reversible (feature flag, IdP toggle, or documented rollback to local accounts).
 3. Official Keycloak image; no `:latest`; no host ports on Keycloak or its DB.
 4. Shop (when landed) uses the storefront image + external Saleor GraphQL — not a from-source `shop/` production build.

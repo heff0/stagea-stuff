@@ -8,8 +8,8 @@ interface Props {
 }
 
 const {
-  title = "Stagea — Nissan Stagea community",
-  description = "Forum, wiki, blog and parts shop for Nissan Stagea owners and tuners.",
+  title = "Stagea Stuff — Nissan Stagea community",
+  description = "Forum, wiki, and blog for Nissan Stagea owners and builders.",
 } = Astro.props;
 
 const canonical = new URL(Astro.url.pathname, Astro.site).toString();
@@ -39,13 +39,10 @@ const canonical = new URL(Astro.url.pathname, Astro.site).toString();
     <footer
       class="border-t border-(--color-border) py-8 text-center text-sm text-(--color-muted)"
     >
-      &copy; Stagea community ·
-      <a
-        href="https://github.com/heff0/stagea-stuff"
-        class="underline-offset-4 hover:text-(--color-text) hover:underline"
-      >
-        github.com/heff0/stagea-stuff
-      </a>
+      <p>
+        &copy; {new Date().getFullYear()} Stagea Stuff · Independent enthusiast community ·
+        Not affiliated with Nissan.
+      </p>
     </footer>
   </body>
 </html>

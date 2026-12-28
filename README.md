@@ -8,13 +8,13 @@ Public domains this repo targets (apex is the **Astro Shell** / **Shell Edge**; 
 
 | Subdomain | Service | Upstream | Status in repo |
 | --- | --- | --- | --- |
-| `stagea-stuff.com` (apex) | Astro Shell / Shell Edge | local (`shell/`) | Active in `shell/`. Production Compose serves the apex. |
-| `forum.stagea-stuff.com` | NodeBB (Node.js + Redis/Mongo/Postgres) | `github.com/NodeBB/NodeBB` | Submodule at `forum/` (tracks `master`, pinned to `ba03a24`) |
-| `wiki.stagea-stuff.com` | MediaWiki (PHP) | `github.com/wikimedia/mediawiki` | Submodule at `wiki/` (tracks `master`, pinned to `01e5628`) |
-| `blog.stagea-stuff.com` | Ghost (Node.js, pnpm + Nx monorepo) | `github.com/TryGhost/Ghost` | Submodule at `blog/` (tracks `main`, pinned to `1562834`) |
-| `shop.stagea-stuff.com` | Saleor Storefront "Paper" (Next.js 16 + GraphQL) | `github.com/saleor/storefront` | Submodule at `shop/` (tracks `main`, pinned to `8de1ae7`) |
-| `auth.stagea-stuff.com` | Keycloak OIDC IdP | `github.com/keycloak/keycloak` | Directory reserved (`auth/`), not yet populated |
-| `parts.stagea-stuff.com` | Directus Parts API | `github.com/directus/directus` | Directory reserved (`parts/`), not yet populated |
+| `stageastuff.com` (apex) | Astro Shell / Shell Edge | local (`shell/`) | Active in `shell/`. Production Compose serves the apex. |
+| `forum.stageastuff.com` | NodeBB (Node.js + Redis/Mongo/Postgres) | `github.com/NodeBB/NodeBB` | Submodule at `forum/` (tracks `master`, pinned to `ba03a24`) |
+| `wiki.stageastuff.com` | MediaWiki (PHP) | `github.com/wikimedia/mediawiki` | Submodule at `wiki/` (tracks `master`, pinned to `01e5628`) |
+| `blog.stageastuff.com` | Ghost (Node.js, pnpm + Nx monorepo) | `github.com/TryGhost/Ghost` | Submodule at `blog/` (tracks `main`, pinned to `1562834`) |
+| `shop.stageastuff.com` | Saleor Storefront "Paper" (Next.js 16 + GraphQL) | `github.com/saleor/storefront` | Submodule at `shop/` (tracks `main`, pinned to `8de1ae7`) |
+| `auth.stageastuff.com` | Keycloak OIDC IdP | `github.com/keycloak/keycloak` | Directory reserved (`auth/`), not yet populated |
+| `parts.stageastuff.com` | Directus Parts API | `github.com/directus/directus` | Directory reserved (`parts/`), not yet populated |
 
 ## Table of Contents
 

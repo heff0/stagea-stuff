@@ -4,30 +4,30 @@
 	# acme_ca https://acme-staging-v02.api.letsencrypt.org/directory
 }
 
-stagea-stuff.com {
+stageastuff.com {
 	reverse_proxy shell:4321
 	header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
 }
 
-www.stagea-stuff.com {
-	redir https://stagea-stuff.com{uri} permanent
+www.stageastuff.com {
+	redir https://stageastuff.com{uri} permanent
 }
 
-app.stagea-stuff.com {
-	redir https://stagea-stuff.com{uri} permanent
+app.stageastuff.com {
+	redir https://stageastuff.com{uri} permanent
 }
 
-forum.stagea-stuff.com {
+forum.stageastuff.com {
 	reverse_proxy forum:4567
 	header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
 }
 
-wiki.stagea-stuff.com {
+wiki.stageastuff.com {
 	reverse_proxy wiki:80
 	header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
 }
 
-blog.stagea-stuff.com {
+blog.stageastuff.com {
 	reverse_proxy blog:2368
 	header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
 }

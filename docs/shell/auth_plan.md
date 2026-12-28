@@ -49,7 +49,7 @@ To protect upstream submodules (Forum, Wiki, Blog, Shop, Parts) from direct publ
 
 ```mermaid
 graph TD
-    Client[Public Browser] -->|HTTPS| Shell[Astro Shell Edge<br>app.stagea-stuff.com]
+    Client[Public Browser] -->|HTTPS| Shell[Astro Shell Edge<br>app.stageastuff.com]
     
     subgraph Private Virtual Network
         Shell -->|Internal HTTP| Keycloak[Keycloak IdP<br>auth:8080]
@@ -68,7 +68,7 @@ graph TD
 ```
 
 ### Edge Proxying & Session Exchange
-1. **SSO Entry**: Users authenticate at `app.stagea-stuff.com/account` using the OIDC flow mediated by Keycloak.
+1. **SSO Entry**: Users authenticate at `app.stageastuff.com/account` using the OIDC flow mediated by Keycloak.
 2. **Session Cookie**: The Astro Shell sets a highly secure, `HttpOnly`, `SameSite=Lax`, encrypted session cookie.
 3. **Internal Token Exchange**: When a user makes requests to sub-services (e.g., rendering forum threads, checking shopping carts), the Astro Shell intercepts the request:
    - Validates the session cookie.

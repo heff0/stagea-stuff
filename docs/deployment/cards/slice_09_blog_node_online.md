@@ -9,7 +9,7 @@
 
 ## 🎯 1. Overview & Why This Increment
 
-Phase 2 content: official Ghost plus MySQL, `blog.stagea-stuff.com`, owner account, and the Ghost Content API key wired into the Astro Shell so the home page can render blog summaries. **Submodules** (`blog/`) are not built.
+Phase 2 content: official Ghost plus MySQL, `blog.stageastuff.com`, owner account, and the Ghost Content API key wired into the Astro Shell so the home page can render blog summaries. **Submodules** (`blog/`) are not built.
 
 Do not start this until Phase 1 (slices 01–06) is green. Saleor, the Keycloak OIDC IdP, and the Directus Parts API stay off.
 
@@ -17,12 +17,12 @@ Do not start this until Phase 1 (slices 01–06) is green. Saleor, the Keycloak 
 
 ## 🛠 2. Technical Blueprint
 
-Landed in repo: `ghost:6.72` and `mysql:8.4` on `stagea-net` (no host ports); volumes `blog_content` and `blog_db_data`; Caddy `blog.stagea-stuff.com` → `blog:2368`; `deploy.sh` required `BLOG_DB_*` keys, full-stack health-wait, and `--module blog` (`--with-db` bounces `blog-db`). `backup.sh` runs `mysqldump --single-transaction` and tars both volumes; `restore.sh` imports `blog-mysql.sql` and restores `blog_content`. Mail is explicitly disabled (`mail__transport=stub`, `security__staffDeviceVerification=false`) — not sendmail/`Direct`. `GHOST_CONTENT_API_KEY` stays `change-me` in the example until the owner wizard. The Shell home page does not render post summaries yet.
+Landed in repo: `ghost:6.72` and `mysql:8.4` on `stagea-net` (no host ports); volumes `blog_content` and `blog_db_data`; Caddy `blog.stageastuff.com` → `blog:2368`; `deploy.sh` required `BLOG_DB_*` keys, full-stack health-wait, and `--module blog` (`--with-db` bounces `blog-db`). `backup.sh` runs `mysqldump --single-transaction` and tars both volumes; `restore.sh` imports `blog-mysql.sql` and restores `blog_content`. Mail is explicitly disabled (`mail__transport=stub`, `security__staffDeviceVerification=false`) — not sendmail/`Direct`. `GHOST_CONTENT_API_KEY` stays `change-me` in the example until the owner wizard. The Shell home page does not render post summaries yet.
 
 | Path | Action (when this slice starts) |
 | :--- | :--- |
 | `infra/compose.yaml` | **Change** — add `blog` (official `ghost`, pinned minor) and `blog-db` (official `mysql`, pinned). Volumes `blog_content`, `blog_db_data`. No host `ports:`. |
-| `infra/Caddyfile` | **Change** — `blog.stagea-stuff.com` → `blog:2368`. |
+| `infra/Caddyfile` | **Change** — `blog.stageastuff.com` → `blog:2368`. |
 | `infra/.env.example` | **Change** — MySQL passwords; replace placeholder `GHOST_CONTENT_API_KEY`. `BLOG_URL` already exists. |
 | `infra/deploy.sh` | **Change** — required keys + health-wait + summary URL for `blog`. |
 | DNS | `A`/`AAAA` `blog` → VPS ([§5.1](../production_plan.md#51-dns)). |
@@ -34,7 +34,7 @@ First-run: visit `/ghost/`, create the owner, put the Content API key in `infra/
 
 ## 📋 3. MVP Acceptance Criteria
 
-1. **Demo**: `https://blog.stagea-stuff.com` serves Ghost, and the Shell Edge home page renders blog summaries.
+1. **Demo**: `https://blog.stageastuff.com` serves Ghost, and the Shell Edge home page renders blog summaries.
 2. **Test**: content survives a redeploy; Ghost admin is reachable; email is working or explicitly disabled.
 3. MySQL has no host port. Official images only. No `:latest`.
 4. `./infra/deploy.sh` brings blog to `healthy` with the rest of the stack.

@@ -1,6 +1,6 @@
 # Shop — Saleor Storefront (`shop/`)
 
-The webstore frontend for `shop.stagea-stuff.com` lives in the `shop/` directory. It is the official [Saleor storefront "Paper"](https://github.com/saleor/storefront) integrated as a **Git submodule**, so upstream history stays tied to `github.com/saleor/storefront` while this repo tracks a pinned commit.
+The webstore frontend for `shop.stageastuff.com` lives in the `shop/` directory. It is the official [Saleor storefront "Paper"](https://github.com/saleor/storefront) integrated as a **Git submodule**, so upstream history stays tied to `github.com/saleor/storefront` while this repo tracks a pinned commit.
 
 As of this writing, the pinned commit is `be64a695e57e9cca0fccb2a53ff774c25b0bd109` on the upstream `main` branch. The stack is Next.js 16, React 19, urql 4, Tailwind 3, and `@saleor/auth-sdk` 1.0.
 
@@ -106,7 +106,7 @@ Configure in `shop/.env`. The storefront does not ship its own Saleor backend �
 | --- | --- | --- |
 | `NEXT_PUBLIC_SALEOR_API_URL` | yes | Saleor GraphQL endpoint. Include the trailing slash exactly as in `.env.example`. |
 | `NEXT_PUBLIC_DEFAULT_CHANNEL` | yes | Channel slug from Saleor Dashboard → Configuration → Channels. The upstream `saleor-platform` seeds a channel with slug `default-channel`. |
-| `NEXT_PUBLIC_STOREFRONT_URL` | yes for prod | Public URL of this storefront, e.g. `https://shop.stagea-stuff.com`. Used for canonical URLs, sitemaps, and OG tags. |
+| `NEXT_PUBLIC_STOREFRONT_URL` | yes for prod | Public URL of this storefront, e.g. `https://shop.stageastuff.com`. Used for canonical URLs, sitemaps, and OG tags. |
 
 Optional variables for webhooks, multi-channel builds, and Saleor Apps are documented in the upstream `shop/README.md` and the comments in `shop/.env.example`. Do not commit a populated `.env` file.
 

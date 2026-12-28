@@ -120,9 +120,9 @@ We must cleanly operate all platform services, either embedded/wrapped by the As
          ▼                                               ▼
 ┌──────────────────────────────┐                ┌──────────────────────────────┐
 │  Astro Shell Wrapped Paths   │                │     Subdomain Redirection    │
-│  - /                         │                │  - forum.stagea-stuff.com    │
-│  - /search (Federated)       │                │  - shop.stagea-stuff.com     │
-│  - /account (SSO Hub)        │                │  - wiki.stagea-stuff.com     │
+│  - /                         │                │  - forum.stageastuff.com    │
+│  - /search (Federated)       │                │  - shop.stageastuff.com     │
+│  - /account (SSO Hub)        │                │  - wiki.stageastuff.com     │
 └──────────────────────────────┘                └──────────────────────────────┘
 ```
 
@@ -131,15 +131,15 @@ We must cleanly operate all platform services, either embedded/wrapped by the As
 
 #### 2. Document
 * **The Redirection Strategy**: 
-  * Heavy interactive applications (Forum, Wiki, Shop) live on separate subdomains (`forum.stagea-stuff.com`, etc.) to isolate operational loads and prevent session leaks.
+  * Heavy interactive applications (Forum, Wiki, Shop) live on separate subdomains (`forum.stageastuff.com`, etc.) to isolate operational loads and prevent session leaks.
   * The Astro Shell integrates these by utilizing unified navbar headers, shared CSS themes, and single sign-on (OIDC cookies).
   * Light-weight content (e.g. blog summaries on the homepage) is *wrapped* by calling Ghost APIs server-side directly in the Shell.
 
 #### 3. MVP Spec
-* Add dynamic fallback handling: if the shell is run in development mode, navbar links point to `localhost:port`. In staging/production, they dynamically resolve to their respective subdomains (`forum.stagea-stuff.com`).
+* Add dynamic fallback handling: if the shell is run in development mode, navbar links point to `localhost:port`. In staging/production, they dynamically resolve to their respective subdomains (`forum.stageastuff.com`).
 
 #### 4. Test
-* Verify that in `production` environment, `FORUM_URL` prints `https://forum.stagea-stuff.com` in the navigation headers.
+* Verify that in `production` environment, `FORUM_URL` prints `https://forum.stageastuff.com` in the navigation headers.
 
 #### 5. Implement
 * Fully bind these settings to our Astro Env Schema.

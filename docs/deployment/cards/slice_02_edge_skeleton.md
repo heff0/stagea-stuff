@@ -24,12 +24,12 @@ Service map (do not duplicate): [production_plan.md §3](../production_plan.md#3
 | :--- | :--- | :--- |
 | `infra/compose.yaml` | **Add** | Single production Compose file. This slice: one service (`caddy`) only. |
 | `infra/Caddyfile` | **Add** | Apex placeholder + `www`/`app` redirects. Bind-mounted read-only into Caddy. |
-| `infra/caddy/placeholder.html` | **Add** | Static page Caddy serves on `https://stagea-stuff.com` until slice 3. |
+| `infra/caddy/placeholder.html` | **Add** | Static page Caddy serves on `https://stageastuff.com` until slice 3. |
 | `infra/.env.example` | **Add** | Authoritative inventory. This slice: ACME + pin comments. Grow it in later slices; never invent a second inventory file. |
 | `infra/.env` | **Create on the host only** | Copy from `.env.example`. `chmod 600`. Never commit. |
 | `.gitignore` | **Confirm** | `/infra/.env` (slice 1). `git check-ignore -v infra/.env` must match. |
 | `infra/README.md` | **Change** | Replace the "Future: root compose.yaml" note with: production Compose lives here; local `homepage/` is unchanged. |
-| `docs/site-plan.md` §2 | **Change** (same PR as `infra/compose.yaml`) | Record the apex decision: Shell Edge on `stagea-stuff.com`; `app.stagea-stuff.com` is a permanent redirect to apex. See [production_plan.md §3](../production_plan.md#3-service-map). |
+| `docs/site-plan.md` §2 | **Change** (same PR as `infra/compose.yaml`) | Record the apex decision: Shell Edge on `stageastuff.com`; `app.stageastuff.com` is a permanent redirect to apex. See [production_plan.md §3](../production_plan.md#3-service-map). |
 | `infra/deploy.sh` | **Do not add** | Slice 6. Use the escape hatch to start Caddy. |
 | `shell/` | **Do not change** | Slice 3. |
 | `.github/` | **Do not change** | Slice 8. |
@@ -102,22 +102,22 @@ docker compose -f infra/compose.yaml --env-file infra/.env up -d
     # acme_ca https://acme-staging-v02.api.letsencrypt.org/directory
 }
 
-stagea-stuff.com {
+stageastuff.com {
     root * /usr/share/caddy
     file_server
     header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
 }
 
-www.stagea-stuff.com {
-    redir https://stagea-stuff.com{uri} permanent
+www.stageastuff.com {
+    redir https://stageastuff.com{uri} permanent
 }
 
-app.stagea-stuff.com {
-    redir https://stagea-stuff.com{uri} permanent
+app.stageastuff.com {
+    redir https://stageastuff.com{uri} permanent
 }
 ```
 
-Caddy provisions HTTP-01 certificates. DNS for `stagea-stuff.com`, `www`, and `app` must resolve to this host **before** the first `up` (slice 1). A failed ACME attempt can trip Let's Encrypt rate limits — use the staging CA for the first issuance, then switch to production and recreate/reload Caddy.
+Caddy provisions HTTP-01 certificates. DNS for `stageastuff.com`, `www`, and `app` must resolve to this host **before** the first `up` (slice 1). A failed ACME attempt can trip Let's Encrypt rate limits — use the staging CA for the first issuance, then switch to production and recreate/reload Caddy.
 
 ### Env vars (`infra/.env.example` — slice 2 inventory)
 
@@ -133,7 +133,7 @@ Later slices **append** to this file. They do not create `infra/.env.production`
 ### Health checks
 
 * Compose: Caddy admin API on `127.0.0.1:2019` as above (`healthy` in `docker compose ps`).
-* Public: `curl -fsSI https://stagea-stuff.com` returns `200` and a valid certificate chain. `curl -fsSI http://stagea-stuff.com` returns `301`/`308` to `https://`.
+* Public: `curl -fsSI https://stageastuff.com` returns `200` and a valid certificate chain. `curl -fsSI http://stageastuff.com` returns `301`/`308` to `https://`.
 
 ### Image pin
 
@@ -149,9 +149,9 @@ Official image only. Do not `build:` Caddy.
 
 From [production_plan.md §7 slice 2](../production_plan.md#slice-2--edge-skeleton):
 
-1. **Demo**: `https://stagea-stuff.com` loads the placeholder over valid TLS; `http://` redirects to `https://`.
-2. **Test**: `curl -vI https://stagea-stuff.com` (or SSL Labs) shows a valid chain. Response includes `Strict-Transport-Security`.
-3. `https://www.stagea-stuff.com` and `https://app.stagea-stuff.com` redirect to `https://stagea-stuff.com` (preserve path).
+1. **Demo**: `https://stageastuff.com` loads the placeholder over valid TLS; `http://` redirects to `https://`.
+2. **Test**: `curl -vI https://stageastuff.com` (or SSL Labs) shows a valid chain. Response includes `Strict-Transport-Security`.
+3. `https://www.stageastuff.com` and `https://app.stageastuff.com` redirect to `https://stageastuff.com` (preserve path).
 4. `docker compose -f infra/compose.yaml --env-file infra/.env ps` shows only `caddy`, status `healthy`.
 5. `docker compose -f infra/compose.yaml --env-file infra/.env config` lists no `ports` except Caddy `80`/`443`.
 6. `caddy_data` volume exists after first successful issuance (account key + certs). Do not delete it.

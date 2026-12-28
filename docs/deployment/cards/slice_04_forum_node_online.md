@@ -8,7 +8,7 @@
 
 ## 🎯 1. Overview & Why This Increment
 
-First service with real user-generated state. Add official NodeBB plus Redis on the internal network, route `forum.stagea-stuff.com`, and complete the interactive setup wizard. Named volumes and an internal-only dependency are the pattern every later stateful service copies.
+First service with real user-generated state. Add official NodeBB plus Redis on the internal network, route `forum.stageastuff.com`, and complete the interactive setup wizard. Named volumes and an internal-only dependency are the pattern every later stateful service copies.
 
 **Submodules** (`forum/`) stay unused. Production never builds NodeBB from this repo.
 
@@ -21,7 +21,7 @@ First service with real user-generated state. Add official NodeBB plus Redis on 
 | Path | Action | Why |
 | :--- | :--- | :--- |
 | `infra/compose.yaml` | **Change** | Add `forum` and `forum-redis`. Do not add a host `ports:` on either. |
-| `infra/Caddyfile` | **Change** | Add `forum.stagea-stuff.com` → `forum:4567`. |
+| `infra/Caddyfile` | **Change** | Add `forum.stageastuff.com` → `forum:4567`. |
 | `infra/.env.example` | **Change** | Append Redis password and NodeBB public URL (already have `FORUM_URL` from slice 3). |
 | `infra/.env` | **Change on the host** | Real `FORUM_REDIS_PASSWORD` (`openssl rand -base64 32`). |
 | `infra/README.md` | **Change** | Document `forum` / `forum-redis` and first-run wizard. |
@@ -66,7 +66,7 @@ Volume mapping (adjust container paths to match the pinned `nodebb/docker` image
         condition: service_healthy
     expose: ["4567"]
     environment:
-      url: ${FORUM_URL}   # https://forum.stagea-stuff.com/
+      url: ${FORUM_URL}   # https://forum.stageastuff.com/
       # Redis host MUST be the Compose service name, not localhost
     volumes:
       - forum_data:/opt/config
@@ -81,26 +81,26 @@ Volume mapping (adjust container paths to match the pinned `nodebb/docker` image
     logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
 ```
 
-First-run: NodeBB's web setup wizard (one-time, human). Point it at Redis host `forum-redis`, port `6379`, password `${FORUM_REDIS_PASSWORD}`. Public URL `https://forum.stagea-stuff.com`. Persist the generated config in `forum_data` so later `up` skips the wizard.
+First-run: NodeBB's web setup wizard (one-time, human). Point it at Redis host `forum-redis`, port `6379`, password `${FORUM_REDIS_PASSWORD}`. Public URL `https://forum.stageastuff.com`. Persist the generated config in `forum_data` so later `up` skips the wizard.
 
 If the pinned image uses different env names (`REDIS_HOST`, `CONFIG_DIR`, …), use **those** names in Compose and list them in `infra/.env.example`. Do not start a second Redis.
 
 ### Caddy routes (add)
 
 ```caddy
-forum.stagea-stuff.com {
+forum.stageastuff.com {
     reverse_proxy forum:4567
     header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
 }
 ```
 
-DNS `forum` A record was created in slice 1. Confirm `dig +short forum.stagea-stuff.com` before the first Caddy reload so ACME succeeds.
+DNS `forum` A record was created in slice 1. Confirm `dig +short forum.stageastuff.com` before the first Caddy reload so ACME succeeds.
 
 ### Env vars (append)
 
 ```bash
 # Forum (NodeBB) — official image, not the forum/ Submodule
-FORUM_URL=https://forum.stagea-stuff.com/
+FORUM_URL=https://forum.stageastuff.com/
 FORUM_REDIS_PASSWORD=change-me
 ```
 
@@ -111,7 +111,7 @@ FORUM_REDIS_PASSWORD=change-me
 | Check | Expect |
 | :--- | :--- |
 | `forum-redis` | `healthy`; `docker compose port forum-redis 6379` fails / no host binding |
-| `forum` | `healthy` after wizard; `https://forum.stagea-stuff.com` is the NodeBB UI |
+| `forum` | `healthy` after wizard; `https://forum.stageastuff.com` is the NodeBB UI |
 | Uploads | Upload a file; it remains after a full stack restart |
 | Isolation | From outside the VPS, `forum:4567` and Redis `:6379` are closed |
 
@@ -125,7 +125,7 @@ Official images only. Never `build: ../forum`. Never `:latest`.
 
 From [production_plan.md §7 slice 4](../production_plan.md#slice-4--forum-node-online):
 
-1. **Demo**: `https://forum.stagea-stuff.com` serves a working forum. Create a post. Then `docker compose -f infra/compose.yaml --env-file infra/.env down` (no `-v`) and bring the stack back with the escape hatch (`up -d`). After slice 6, the same demo is `down && ./infra/deploy.sh`. The post is still there.
+1. **Demo**: `https://forum.stageastuff.com` serves a working forum. Create a post. Then `docker compose -f infra/compose.yaml --env-file infra/.env down` (no `-v`) and bring the stack back with the escape hatch (`up -d`). After slice 6, the same demo is `down && ./infra/deploy.sh`. The post is still there.
 2. **Test**: Redis has no host port binding. Uploads persist across a full stack restart.
 3. Compose `config` shows no `ports` on `forum` or `forum-redis`.
 4. `forum/` Submodule is not cloned, built, or bind-mounted.

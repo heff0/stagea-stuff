@@ -1,6 +1,6 @@
 # Stagea Platform: Production Deployment Plan
 
-This document is the production counterpart to the [Development Stack Deployment Guide](./README.md). It defines how `stagea-stuff.com` goes live on real hardware, which images we run, in what order we build the stack, and what the single production spin-up command is.
+This document is the production counterpart to the [Development Stack Deployment Guide](./README.md). It defines how `stageastuff.com` goes live on real hardware, which images we run, in what order we build the stack, and what the single production spin-up command is.
 
 **Scope**: production only. Nothing in here describes local development — see [`README.md`](./README.md) for the local host port matrix and troubleshooting protocols.
 
@@ -68,18 +68,18 @@ Phase 1 is the go-live target. Phase 2 and Phase 3 are additive — they add ser
 
 | Public host | Service | Production image source | Build from this repo? | Phase | Named volumes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `stagea-stuff.com` (apex) | Astro Shell | `shell/Dockerfile` in this repo | **Yes** — the only one | 1 | none (stateless) |
-| `www.stagea-stuff.com` | redirect → apex | Caddy | n/a | 1 | none |
-| `forum.stagea-stuff.com` | NodeBB | official `nodebb/docker` image | No | 1 | `forum_data`, `forum_uploads` |
+| `stageastuff.com` (apex) | Astro Shell | `shell/Dockerfile` in this repo | **Yes** — the only one | 1 | none (stateless) |
+| `www.stageastuff.com` | redirect → apex | Caddy | n/a | 1 | none |
+| `forum.stageastuff.com` | NodeBB | official `nodebb/docker` image | No | 1 | `forum_data`, `forum_uploads` |
 | *(internal)* | NodeBB Redis | official `redis` image | No | 1 | `forum_redis_data` |
-| `wiki.stagea-stuff.com` | MediaWiki | official `mediawiki` image | No | 1 | `wiki_images`, `wiki_config` |
+| `wiki.stageastuff.com` | MediaWiki | official `mediawiki` image | No | 1 | `wiki_images`, `wiki_config` |
 | *(internal)* | MediaWiki MariaDB | official `mariadb` image | No | 1 | `wiki_db_data` |
 | *(edge)* | Caddy | official `caddy` image | No | 1 | `caddy_data`, `caddy_config` |
-| `blog.stagea-stuff.com` | Ghost | official `ghost` image | No | 2 | `blog_content` |
+| `blog.stageastuff.com` | Ghost | official `ghost` image | No | 2 | `blog_content` |
 | *(internal)* | Ghost MySQL | official `mysql` image | No | 2 | `blog_db_data` |
-| `shop.stagea-stuff.com` | Saleor Storefront | storefront image + external Saleor GraphQL API | No | 3 | none (state lives in Saleor) |
-| `auth.stagea-stuff.com` | Keycloak OIDC IdP | official `keycloak` image | No | 3 | `auth_db_data` |
-| `parts.stagea-stuff.com` | Directus Parts API | official `directus` image | No | 3 | `parts_db_data`, `parts_uploads` |
+| `shop.stageastuff.com` | Saleor Storefront | storefront image + external Saleor GraphQL API | No | 3 | none (state lives in Saleor) |
+| `auth.stageastuff.com` | Keycloak OIDC IdP | official `keycloak` image | No | 3 | `auth_db_data` |
+| `parts.stageastuff.com` | Directus Parts API | official `directus` image | No | 3 | `parts_db_data`, `parts_uploads` |
 
 The canonical subdomain-to-service mapping and each service's repository status live in the [Platform Master Site-Plan](../site-plan.md#2-subdomain-map). This table adds only the deployment-specific columns: image provenance, phase, and persistent state.
 
@@ -89,7 +89,7 @@ The canonical subdomain-to-service mapping and each service's repository status 
 
 ### Open question: apex vs `app.` for the Astro Shell
 
-[`site-plan.md`](../site-plan.md#2-subdomain-map) currently assigns the Astro Shell to `app.stagea-stuff.com`. This plan targets the **apex** `stagea-stuff.com` for go-live, because the Shell Edge is the landing experience and an empty apex is a bad first impression. Recommended resolution: serve the Shell Edge on the apex, keep `app.stagea-stuff.com` as a permanent redirect to the apex, and update the site-plan's subdomain map in the same pull request that lands `infra/compose.yaml`.
+[`site-plan.md`](../site-plan.md#2-subdomain-map) currently assigns the Astro Shell to `app.stageastuff.com`. This plan targets the **apex** `stageastuff.com` for go-live, because the Shell Edge is the landing experience and an empty apex is a bad first impression. Recommended resolution: serve the Shell Edge on the apex, keep `app.stageastuff.com` as a permanent redirect to the apex, and update the site-plan's subdomain map in the same pull request that lands `infra/compose.yaml`.
 
 ---
 
@@ -99,7 +99,7 @@ Public traffic reaches exactly one process. Everything else is private.
 
 ```mermaid
 graph LR
-    Client[Browser] -->|DNS A/AAAA| DNS[stagea-stuff.com<br/>+ wildcard or per-host records]
+    Client[Browser] -->|DNS A/AAAA| DNS[stageastuff.com<br/>+ wildcard or per-host records]
     DNS --> VPS[VPS public IP<br/>ports 80 / 443 ONLY]
     VPS --> Caddy[Caddy Edge<br/>TLS termination<br/>Let's Encrypt ACME]
 
@@ -113,10 +113,10 @@ graph LR
         MySQL[(MySQL :3306 - Phase 2)]
     end
 
-    Caddy -->|stagea-stuff.com| Shell
-    Caddy -->|forum.stagea-stuff.com| Forum
-    Caddy -->|wiki.stagea-stuff.com| Wiki
-    Caddy -->|blog.stagea-stuff.com| Blog
+    Caddy -->|stageastuff.com| Shell
+    Caddy -->|forum.stageastuff.com| Forum
+    Caddy -->|wiki.stageastuff.com| Wiki
+    Caddy -->|blog.stageastuff.com| Blog
 
     Forum --> Redis
     Wiki --> Maria
@@ -140,15 +140,15 @@ Run once per host. Tick every box before attempting the one-command deploy.
 
 Create records at the registrar or DNS provider, pointing at the VPS public IP. Set TTL to 300 while iterating, raise it after go-live.
 
-* [ ] `A` record: `stagea-stuff.com` → `<VPS_IPV4>`
+* [ ] `A` record: `stageastuff.com` → `<VPS_IPV4>`
 * [ ] `A` record: `www` → `<VPS_IPV4>`
 * [ ] `A` record: `forum` → `<VPS_IPV4>`
 * [ ] `A` record: `wiki` → `<VPS_IPV4>`
 * [ ] `A` record: `blog` → `<VPS_IPV4>` *(Phase 2 — create when the service lands)*
 * [ ] `AAAA` records mirroring the above if the VPS has IPv6
-* [ ] Verify propagation before deploying: `dig +short forum.stagea-stuff.com` returns the VPS IP
+* [ ] Verify propagation before deploying: `dig +short forum.stageastuff.com` returns the VPS IP
 
-A wildcard `*.stagea-stuff.com` record is acceptable and reduces per-phase DNS work, but requires DNS-01 ACME challenges with provider API credentials if wildcard certificates are ever wanted. Per-host `A` records with HTTP-01 challenges are simpler and are the recommended day-1 path.
+A wildcard `*.stageastuff.com` record is acceptable and reduces per-phase DNS work, but requires DNS-01 ACME challenges with provider API credentials if wildcard certificates are ever wanted. Per-host `A` records with HTTP-01 challenges are simpler and are the recommended day-1 path.
 
 ### 5.2 Host preparation
 
@@ -180,7 +180,7 @@ Target: **Ubuntu 24.04 LTS, 2 vCPU, 8 GB RAM, 80 GB disk.** Provider-agnostic.
 * [ ] Confirm DNS resolves publicly **before** starting Caddy — a failed ACME attempt can trigger Let's Encrypt rate limits
 * [ ] Optionally set Caddy's ACME endpoint to the Let's Encrypt **staging** CA for the first run, verify certificates are issued for every hostname, then switch to production and restart
 * [ ] After the first successful issuance, verify the `caddy_data` volume exists — it holds the account key and certificates, and losing it forces re-issuance
-* [ ] Confirm `https://stagea-stuff.com` returns a valid certificate chain and that plain `http://` redirects to `https://`
+* [ ] Confirm `https://stageastuff.com` returns a valid certificate chain and that plain `http://` redirects to `https://`
 
 ### 5.5 Per-application bootstrap (one-time, interactive)
 
@@ -257,7 +257,7 @@ Provision the VPS, harden SSH, install Docker, configure the firewall and log ro
 
 Add `infra/compose.yaml` with exactly one service (Caddy) and `infra/Caddyfile` serving a static placeholder page on the apex. Real DNS, real Let's Encrypt certificate.
 
-* **Demo**: `https://stagea-stuff.com` loads a placeholder over valid TLS; `http://` redirects to `https://`.
+* **Demo**: `https://stageastuff.com` loads a placeholder over valid TLS; `http://` redirects to `https://`.
 * **Test**: SSL Labs or `curl -vI` confirms a valid chain and HSTS-ready response.
 * **Increment**: the hardest infrastructure problem — public TLS — is solved and permanently out of the way.
 
@@ -265,23 +265,23 @@ Add `infra/compose.yaml` with exactly one service (Caddy) and `infra/Caddyfile` 
 
 Add the Astro Shell service to the Compose file, built from `shell/Dockerfile`. Route the apex through Caddy to `shell:4321`. Add a `/healthz`-style health check. Add `infra/.env.example` covering the Shell variables from [`shell_deployment.md`](./shell_deployment.md#3-production-environment-checklist).
 
-* **Demo**: `https://stagea-stuff.com` serves the real Astro Shell, server-rendered.
+* **Demo**: `https://stageastuff.com` serves the real Astro Shell, server-rendered.
 * **Test**: `docker compose ps` shows `healthy`; the Shell receives `X-Forwarded-Proto: https`; a container restart recovers automatically.
 * **Increment**: the first real Stagea page is live on the internet. Genuinely shippable on its own.
 
 ### Slice 4 — Forum Node Online
 
-Add the official NodeBB image plus its Redis on the internal network, with named volumes. Add the `forum.stagea-stuff.com` route. Complete the interactive NodeBB setup wizard.
+Add the official NodeBB image plus its Redis on the internal network, with named volumes. Add the `forum.stageastuff.com` route. Complete the interactive NodeBB setup wizard.
 
-* **Demo**: `https://forum.stagea-stuff.com` serves a working forum; a post survives `docker compose down && ./infra/deploy.sh`.
+* **Demo**: `https://forum.stageastuff.com` serves a working forum; a post survives `docker compose down && ./infra/deploy.sh`.
 * **Test**: Redis has no host port binding; uploads persist across a full stack restart.
 * **Increment**: the first service with real user-generated state. Establishes the volume and internal-dependency pattern every later service copies.
 
 ### Slice 5 — Wiki Node Online
 
-Add the official MediaWiki image plus MariaDB. Run the web installer, persist `LocalSettings.php` into a named volume. Add the `wiki.stagea-stuff.com` route.
+Add the official MediaWiki image plus MariaDB. Run the web installer, persist `LocalSettings.php` into a named volume. Add the `wiki.stageastuff.com` route.
 
-* **Demo**: `https://wiki.stagea-stuff.com` serves a wiki; an edit survives a redeploy.
+* **Demo**: `https://wiki.stageastuff.com` serves a wiki; an edit survives a redeploy.
 * **Test**: MariaDB is unreachable from outside; the wiki survives a host reboot unattended.
 * **Increment**: **Phase 1 go-live is content-complete.** Apex + forum + wiki are all live.
 
@@ -312,9 +312,9 @@ Extend `.github/workflows/shell-ci.yml` — which already performs a Docker buil
 
 ### Slice 9 — Blog Node Online (Phase 2)
 
-Add the official Ghost image plus MySQL and the `blog.stagea-stuff.com` route. Create the owner account and wire the Ghost Content API key into the Astro Shell environment.
+Add the official Ghost image plus MySQL and the `blog.stageastuff.com` route. Create the owner account and wire the Ghost Content API key into the Astro Shell environment.
 
-* **Demo**: `https://blog.stagea-stuff.com` serves Ghost, and the Shell Edge home page renders blog summaries.
+* **Demo**: `https://blog.stageastuff.com` serves Ghost, and the Shell Edge home page renders blog summaries.
 * **Test**: content survives a redeploy; the Ghost admin is reachable and email configuration is either working or explicitly disabled.
 * **Increment**: Phase 2 complete.
 
@@ -330,7 +330,7 @@ Add container health checks everywhere they are missing, an uptime probe against
 
 Add the Keycloak OIDC IdP with its own database, then migrate the forum, wiki, and Shell Edge to OIDC one service at a time. Separately, stand up Saleor (Saleor Cloud or a self-hosted saleor-platform) and point the storefront at it.
 
-* **Demo**: one login at `auth.stagea-stuff.com` carries across the apex and the forum.
+* **Demo**: one login at `auth.stageastuff.com` carries across the apex and the forum.
 * **Test**: each service's migration to OIDC is independently reversible.
 * **Increment**: single sign-on, as specified in [`site-plan.md`](../site-plan.md#3-identity-layer).
 

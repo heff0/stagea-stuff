@@ -14,15 +14,15 @@ This document describes the target architecture for the Stagea community platfor
 
 | Subdomain | Service | Upstream | Repo path | State |
 | --- | --- | --- | --- | --- |
-| `stagea-stuff.com` (apex) | Astro Shell / Shell Edge (global nav, auth-aware chrome) | Astro 6 + Tailwind 4 (in-house) | `shell/` | Active (SSR core, Federated Search engine, Scoped Auth Dashboard & Simulator). Production serves the Shell Edge on the apex. |
-| `www.stagea-stuff.com` | Permanent redirect → `https://stagea-stuff.com` | Caddy | n/a | Production redirect |
-| `app.stagea-stuff.com` | Permanent redirect → `https://stagea-stuff.com` | Caddy | n/a | Production redirect (legacy hostname; do not serve the Shell here) |
-| `forum.stagea-stuff.com` | NodeBB | `github.com/NodeBB/NodeBB` | `forum/` | Implemented (submodule, `master`, pinned to `ac8bad8`) |
-| `wiki.stagea-stuff.com` | MediaWiki | `github.com/wikimedia/mediawiki` | `wiki/` | Implemented (submodule, `master`, pinned to `a0a8c14`) |
-| `blog.stagea-stuff.com` | Ghost | `github.com/TryGhost/Ghost` | `blog/` | Implemented (submodule, `main`, pinned to `06b62ae2`) |
-| `shop.stagea-stuff.com` | Saleor Storefront "Paper" | `github.com/saleor/storefront` | `shop/` | Implemented (submodule, `main`, pinned to `be64a69`) |
-| `auth.stagea-stuff.com` | Keycloak | `github.com/keycloak/keycloak` | `auth/`, `services/auth/` | Planned (directory empty) |
-| `parts.stagea-stuff.com` | Directus parts catalogue | `github.com/directus/directus` | `parts/`, `services/parts-api/` | Planned (directory empty) |
+| `stageastuff.com` (apex) | Astro Shell / Shell Edge (global nav, auth-aware chrome) | Astro 6 + Tailwind 4 (in-house) | `shell/` | Active (SSR core, Federated Search engine, Scoped Auth Dashboard & Simulator). Production serves the Shell Edge on the apex. |
+| `www.stageastuff.com` | Permanent redirect → `https://stageastuff.com` | Caddy | n/a | Production redirect |
+| `app.stageastuff.com` | Permanent redirect → `https://stageastuff.com` | Caddy | n/a | Production redirect (legacy hostname; do not serve the Shell here) |
+| `forum.stageastuff.com` | NodeBB | `github.com/NodeBB/NodeBB` | `forum/` | Implemented (submodule, `master`, pinned to `ac8bad8`) |
+| `wiki.stageastuff.com` | MediaWiki | `github.com/wikimedia/mediawiki` | `wiki/` | Implemented (submodule, `master`, pinned to `a0a8c14`) |
+| `blog.stageastuff.com` | Ghost | `github.com/TryGhost/Ghost` | `blog/` | Implemented (submodule, `main`, pinned to `06b62ae2`) |
+| `shop.stageastuff.com` | Saleor Storefront "Paper" | `github.com/saleor/storefront` | `shop/` | Implemented (submodule, `main`, pinned to `be64a69`) |
+| `auth.stageastuff.com` | Keycloak | `github.com/keycloak/keycloak` | `auth/`, `services/auth/` | Planned (directory empty) |
+| `parts.stageastuff.com` | Directus parts catalogue | `github.com/directus/directus` | `parts/`, `services/parts-api/` | Planned (directory empty) |
 
 ## 3. Identity Layer
 
@@ -63,7 +63,7 @@ stagea-stuff/
 │   └── config/           # shared tsconfig, eslint, tailwind presets
 ├── infra/
 │   ├── docker/           # per-service Dockerfiles not owned by upstream
-│   ├── nginx/            # edge routing for *.stagea-stuff.com
+│   ├── nginx/            # edge routing for *.stageastuff.com
 │   └── compose.yaml      # root compose that brings up the full stack
 ├── turbo.json
 ├── pnpm-workspace.yaml
@@ -82,7 +82,7 @@ Current vs target:
 Responsibilities:
 
 - Render the global header/footer, nav, search bar, and login state.
-- Serve the apex `stagea-stuff.com` (and keep `app.` / `www.` as redirects). Link out to forum / wiki / blog / shop on their own subdomains.
+- Serve the apex `stageastuff.com` (and keep `app.` / `www.` as redirects). Link out to forum / wiki / blog / shop on their own subdomains.
 - Host the landing page and marketing pages (plain Markdown content collections).
 - Exchange the OIDC session cookie from Keycloak for a signed header that downstream services can trust.
 
@@ -100,7 +100,7 @@ Considered and rejected:
 
 ## 7. Production Deployment
 
-The target architecture above describes *what* runs. How it reaches `stagea-stuff.com` is specified separately in the **[Production Deployment Plan](./deployment/production_plan.md)**. The operator copy-paste runbook is **[GO_LIVE.md](./deployment/GO_LIVE.md)**.
+The target architecture above describes *what* runs. How it reaches `stageastuff.com` is specified separately in the **[Production Deployment Plan](./deployment/production_plan.md)**. The operator copy-paste runbook is **[GO_LIVE.md](./deployment/GO_LIVE.md)**.
 
 In brief: one Linux VPS, one `infra/compose.yaml`, and Caddy terminating TLS on ports `80`/`443` with every other container private to an internal Compose network. Only the Astro Shell is built from this repository — the **Submodules** run official upstream images in production. Go-live is phased (apex + forum + wiki, then blog, then shop and the Keycloak OIDC IdP), and after one-time host setup, production spin-up is a single command.
 
@@ -114,7 +114,7 @@ The Stagea platform enforces rigorous system quality controls and 12-factor oper
 
 * 🗺️ **[Architecture Map](./architecture.md)** — Request path, what we build vs official images, live vs planned, remaining gaps.
 * 📥 **[From-Zero Install Guides](./install-guides.md)** — Start here if you have not cloned yet (production go-live vs local development).
-* 📄 **[Production Spin-Up Runbook](./deployment/GO_LIVE.md)** — Operator copy-paste checklist to bring `stagea-stuff.com` online.
+* 📄 **[Production Spin-Up Runbook](./deployment/GO_LIVE.md)** — Operator copy-paste checklist to bring `stageastuff.com` online.
 * 📄 **[Production Deployment Plan](./deployment/production_plan.md)** — VPS + Docker Compose + Caddy go-live plan, phased service map, one-command deploy contract, and backup/restore minimum.
 * 📄 **[Scaling Plan](./deployment/scaling_plan.md)** — Decision matrix in RAM/disk/concurrency, plan through 1,000+ users, running cost as features land.
 * 📄 **[Executive Architecture & Quality Report](./EXECUTIVE_AUDIT_REPORT.md)** — Our centralized executive findings, software readiness grades, and prioritized improvement roadmap.

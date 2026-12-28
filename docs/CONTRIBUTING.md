@@ -1,6 +1,6 @@
 # Contributing to the Stagea Wiki
 
-This guide is for people editing content on `wiki.stagea-stuff.com` (the MediaWiki instance at `wiki/`). For code and infra changes to this monorepo, see the repo-root [`CONTRIBUTING.md`](../CONTRIBUTING.md).
+This guide is for people editing content on `wiki.stageastuff.com` (the MediaWiki instance at `wiki/`). For code and infra changes to this monorepo, see the repo-root [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
 ## 1. What You Can Contribute
 

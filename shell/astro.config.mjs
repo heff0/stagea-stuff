@@ -7,7 +7,7 @@ import tailwindcss from "@tailwindcss/vite";
 // /api/* endpoints can run server logic. Static pages are still pre-rendered
 // where they make sense (set `export const prerender = true` per page).
 export default defineConfig({
-  site: "https://stagea-stuff.com",
+  site: "https://stageastuff.com",
   output: "server",
   adapter: node({ mode: "standalone" }),
   server: {
@@ -61,6 +61,11 @@ export default defineConfig({
         context: "server",
         access: "public",
         default: "http://localhost:3000/",
+      }),
+      GHOST_CONTENT_API_KEY: envField.string({
+        context: "server",
+        access: "secret",
+        optional: true,
       }),
       PARTS_API_URL: envField.string({
         context: "server",

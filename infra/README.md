@@ -8,7 +8,7 @@ Production is **one** Compose file, **one** Caddy container on host ports `80`/`
 
 Service map, named volumes, and phases: [production_plan.md §3](../docs/deployment/production_plan.md#3-service-map). After go-live (RAM/disk inequalities, 1,000+ users): [scaling_plan.md](../docs/deployment/scaling_plan.md).
 
-Apex is the Shell now (`https://stagea-stuff.com` → `shell:4321`). `infra/caddy/placeholder.html` is leftover from the edge-skeleton slice and is unused by Caddy.
+Apex is the Shell now (`https://stageastuff.com` → `shell:4321`). `infra/caddy/placeholder.html` is leftover from the edge-skeleton slice and is unused by Caddy.
 
 ### Image pins
 
@@ -128,24 +128,24 @@ chmod 600 infra/.env
 
 ### First-run: NodeBB wizard
 
-One-time, human. Open `https://forum.stagea-stuff.com` and complete the setup wizard.
+One-time, human. Open `https://forum.stageastuff.com` and complete the setup wizard.
 
 * Database type: **Redis**
 * Redis host: `forum-redis` (Compose service name, not `localhost`)
 * Redis port: `6379`
 * Redis password: `FORUM_REDIS_PASSWORD` from `infra/.env`
-* Public URL: `https://forum.stagea-stuff.com`
+* Public URL: `https://forum.stageastuff.com`
 
 Generated config is persisted in the `forum_data` volume (`/opt/config`). Uploads go to `forum_uploads`. Later `up` skips the wizard. See [production_plan.md §5.5](../docs/deployment/production_plan.md#55-per-application-bootstrap-one-time-interactive).
 
 ### First-run: MediaWiki LocalSettings persist
 
-One-time, human. Open `https://wiki.stagea-stuff.com`, run the web installer.
+One-time, human. Open `https://wiki.stageastuff.com`, run the web installer.
 
 * Database host: `wiki-db`
 * Database name / user / password: `WIKI_DB_*` from `infra/.env`
 
-The official `mediawiki` image serves at **`/`**, not `/w/`. Production `WIKI_URL` is `https://wiki.stagea-stuff.com/`.
+The official `mediawiki` image serves at **`/`**, not `/w/`. Production `WIKI_URL` is `https://wiki.stageastuff.com/`.
 
 `LocalSettings.php` is **not** in git. Named volume `wiki_config` is mounted at `/persist` (not over the docroot). A tiny entrypoint (`infra/wiki/docker-entrypoint.sh`) copies `/persist/LocalSettings.php` into `/var/www/html/LocalSettings.php` on start.
 
@@ -163,10 +163,10 @@ Subsequent restarts pick the file up from `wiki_config`. Images persist in `wiki
 
 One-time, human. See [production_plan.md §5.5](../docs/deployment/production_plan.md#55-per-application-bootstrap-one-time-interactive).
 
-1. DNS `A`/`AAAA` for `blog` → the VPS. Confirm with `dig +short blog.stagea-stuff.com` before Caddy asks Let's Encrypt for that name.
+1. DNS `A`/`AAAA` for `blog` → the VPS. Confirm with `dig +short blog.stageastuff.com` before Caddy asks Let's Encrypt for that name.
 2. Add `BLOG_DB_NAME`, `BLOG_DB_USER`, `BLOG_DB_PASSWORD`, and `BLOG_DB_ROOT_PASSWORD` to `infra/.env` (unique; `openssl rand -base64 32`). Do not reuse the wiki passwords.
-3. `DEPLOY_HEALTH_TIMEOUT=300 ./infra/deploy.sh`. If Caddy was already running, also `./infra/deploy.sh --skip-git-pull --module caddy` so `blog.stagea-stuff.com` is loaded.
-4. Open `https://blog.stagea-stuff.com/ghost/` and create the owner account.
+3. `DEPLOY_HEALTH_TIMEOUT=300 ./infra/deploy.sh`. If Caddy was already running, also `./infra/deploy.sh --skip-git-pull --module caddy` so `blog.stageastuff.com` is loaded.
+4. Open `https://blog.stageastuff.com/ghost/` and create the owner account.
 5. In Ghost admin, create a Content API key (Settings → Integrations → custom integration). Put it in `infra/.env` as `GHOST_CONTENT_API_KEY`, then `./infra/deploy.sh --skip-git-pull --module shell`.
 
 Database host inside Compose is `blog-db` (not `localhost`). Database name, user, and password are `BLOG_DB_*`. Nothing publishes host port `2368` or MySQL `3306`.
@@ -179,7 +179,7 @@ The Shell already receives `GHOST_CONTENT_API_KEY` and `BLOG_URL`. Search calls 
 
 ### Health
 
-`GET`/`HEAD` `https://stagea-stuff.com/healthz` returns `200` and `ok` (no auth). Every production service in `infra/compose.yaml`, including `blog` and `blog-db`, has a Compose `healthcheck` so `deploy.sh` can wait.
+`GET`/`HEAD` `https://stageastuff.com/healthz` returns `200` and `ok` (no auth). Every production service in `infra/compose.yaml`, including `blog` and `blog-db`, has a Compose `healthcheck` so `deploy.sh` can wait.
 
 ---
 

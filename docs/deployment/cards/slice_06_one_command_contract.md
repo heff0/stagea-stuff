@@ -71,7 +71,7 @@ Execute **in this order**. Do not skip steps. Do not add host provisioning, DNS 
    * Services: `caddy`, `shell`, `forum`, `forum-redis`, `wiki`, `wiki-db`.
 7. **Summary**
    * Print one screen: service name, health, image tag, public URL.
-   * URLs: `https://stagea-stuff.com` (shell), `https://forum.stagea-stuff.com` (forum), `https://wiki.stagea-stuff.com` (wiki). Internal-only services (`forum-redis`, `wiki-db`) print `—` for URL.
+   * URLs: `https://stageastuff.com` (shell), `https://forum.stageastuff.com` (forum), `https://wiki.stageastuff.com` (wiki). Internal-only services (`forum-redis`, `wiki-db`) print `—` for URL.
 8. **Exit**
    * Exit `0` only if every healthchecked service is healthy.
    * Exit non-zero if any is unhealthy or the timeout fired. Do not `down` the stack on failure (leave it for diagnosis).

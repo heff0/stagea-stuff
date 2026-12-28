@@ -40,7 +40,7 @@ upstream shell_backend {
 server {
     listen 80;
     listen [::]:80;
-    server_name app.stagea-stuff.com;
+    server_name app.stageastuff.com;
     
     # Force global HTTPS redirection
     return 301 https://$host$request_uri;
@@ -49,11 +49,11 @@ server {
 server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
-    server_name app.stagea-stuff.com;
+    server_name app.stageastuff.com;
 
     # SSL Certificates (Managed via Let's Encrypt / Certbot)
-    ssl_certificate /etc/letsencrypt/live/app.stagea-stuff.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/app.stagea-stuff.com/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/app.stageastuff.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/app.stageastuff.com/privkey.pem;
     ssl_session_timeout 1d;
     ssl_session_cache shared:SSL:50m;
     ssl_protocols TLSv1.2 TLSv1.3;
@@ -103,11 +103,11 @@ Before triggering a release, ensure these environment variables are loaded in yo
 | `HOST` | `0.0.0.0` | Binds to all network interfaces inside container. |
 | `PORT` | `4321` | Custom port if overlapping on host. |
 | `PUBLIC_SITE_NAME` | `Stagea Community` | Brand title displayed in headers. |
-| `FORUM_URL` | `https://forum.stagea-stuff.com/` | Public URL of the NodeBB forum. |
-| `WIKI_URL` | `https://wiki.stagea-stuff.com/` | Public URL of the MediaWiki instance. |
-| `BLOG_URL` | `https://blog.stagea-stuff.com/` | Public URL of the Ghost blog. |
-| `SHOP_URL` | `https://shop.stagea-stuff.com/` | Public URL of the Saleor storefront. |
-| `AUTH_ISSUER_URL` | `https://auth.stagea-stuff.com/realms/stagea` | Keycloak realm endpoint. |
+| `FORUM_URL` | `https://forum.stageastuff.com/` | Public URL of the NodeBB forum. |
+| `WIKI_URL` | `https://wiki.stageastuff.com/` | Public URL of the MediaWiki instance. |
+| `BLOG_URL` | `https://blog.stageastuff.com/` | Public URL of the Ghost blog. |
+| `SHOP_URL` | `https://shop.stageastuff.com/` | Public URL of the Saleor storefront. |
+| `AUTH_ISSUER_URL` | `https://auth.stageastuff.com/realms/stagea` | Keycloak realm endpoint. |
 | `AUTH_CLIENT_ID` | `shell-client` | Client ID registered in Keycloak. |
 | `AUTH_CLIENT_SECRET` | `sec_g57y...` (SECRET) | Keycloak client credentials secret. |
 | `GHOST_CONTENT_API_KEY`| `sec_api_key` (SECRET) | Used for fetching home page summary widgets. |

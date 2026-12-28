@@ -8,7 +8,7 @@ This document is the master entry point for deploying, orchestrating, and operat
 
 The Stagea platform has **two distinct deployment targets**, and they share almost no operational details. Confirm which one you are working on before following any instructions below.
 
-| | Local Development (this document) | Production (`stagea-stuff.com`) |
+| | Local Development (this document) | Production (`stageastuff.com`) |
 | :--- | :--- | :--- |
 | **Host** | Your workstation | One Linux VPS (Ubuntu 24.04) |
 | **Edge** | None — direct host port bindings | Caddy on `80`/`443`, automatic TLS |
@@ -147,8 +147,8 @@ Refer to [Services Setup Guide](./services_setup.md) for individual dependency b
 * ⭐️ **[System 12-Factor Compliance Audit](../12_factor_compliance.md)** — Comprehensive review of Stagea monorepo compliance with all twelve principles from 12factor.net.
 * 🐳 **[Shell 12-Factor Implementation Plan](../shell/12_FACTOR_PLAN.md)** — Shell-specific 12-factor operations audit and improvement goals.
 * 🛠 **[Per-Service Setup Guide](./services_setup.md)** — Step-by-step initial deployment and troubleshooting for each submodule.
-* 🚀 **[Production Spin-Up Runbook](./GO_LIVE.md)** — Operator copy-paste guide to bring `stagea-stuff.com` online (initial setup, `./infra/deploy.sh`, wizards, verify).
+* 🚀 **[Production Spin-Up Runbook](./GO_LIVE.md)** — Operator copy-paste guide to bring `stageastuff.com` online (initial setup, `./infra/deploy.sh`, wizards, verify).
 * 🔁 **[Per-module CI/CD](./ci-cd.md)** — Path filters, GHCR publish, SSH secrets, Shell-only deploys.
-* 🌍 **[Production Deployment Plan](./production_plan.md)** — How `stagea-stuff.com` goes live: VPS + Docker Compose + Caddy, phased service map, one-command deploy contract, and backup/restore.
+* 🌍 **[Production Deployment Plan](./production_plan.md)** — How `stageastuff.com` goes live: VPS + Docker Compose + Caddy, phased service map, one-command deploy contract, and backup/restore.
 * 📋 **[Production Go-Live Sprint Cards](./cards/README.md)** — Vertical-slice cards for Phase 1 (slices 01–06) and deferred Phase 2–3 work.
 * 🐳 **[Shell Production Deployment Guide](./shell_deployment.md)** — In-depth guide to deploying the Astro Shell in staging and production (Nginx proxy, TLS, SIGTERM handlers).
