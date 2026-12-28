@@ -49,7 +49,6 @@ const sources = [
       </p>
     </header>
 
-    <!-- Search Form -->
     <form method="GET" action="/search" class="mb-12">
       <div class="relative flex items-center">
         <input
@@ -78,7 +77,6 @@ const sources = [
 
     {hasSearched ? (
       <div>
-        <!-- Results Stats & Tabs -->
         <div class="flex flex-wrap items-center justify-between border-b border-neutral-800 pb-4 mb-8 gap-4">
           <p class="text-sm text-neutral-400">
             Found <span class="font-semibold text-white">{results.length}</span> results for <span class="italic text-amber-400">"{query}"</span>
@@ -143,7 +141,6 @@ const sources = [
         )}
       </div>
     ) : (
-      <!-- Empty State / Guide -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
         <div class="p-6 rounded-xl border border-neutral-900 bg-neutral-950/20">
           <h3 class="text-sm font-semibold text-neutral-300 uppercase tracking-wider mb-3 flex items-center gap-2">
