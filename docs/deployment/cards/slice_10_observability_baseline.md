@@ -21,7 +21,7 @@ Failures should be known before users report them. Add any missing container hea
 | `.github/` | Optional: workflow that curls `/healthz` and the public hosts from CI on a schedule. Not required if an external uptime tool is used. |
 | Host | Disk-space alert (e.g. systemd timer + `df`, or the uptime tool's disk agent). Fire before the root volume is full. |
 
-Public probes: `https://stagea-stuff.com/healthz`, `https://forum.stagea-stuff.com`, `https://wiki.stagea-stuff.com`, plus `https://blog.stagea-stuff.com` if slice 9 is live. Do not probe Redis/MariaDB from the internet.
+Public probes: `https://stageastuff.com/healthz`, `https://forum.stageastuff.com`, `https://wiki.stageastuff.com`, plus `https://blog.stageastuff.com` if slice 9 is live. Do not probe Redis/MariaDB from the internet.
 
 Do not start the Keycloak OIDC IdP, Saleor, or the Directus Parts API for this slice.
 

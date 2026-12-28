@@ -24,14 +24,12 @@ if (query.trim()) {
 const counts = {
   all: results.length,
   blog: results.filter(r => r.source === "blog").length,
-  shop: results.filter(r => r.source === "shop").length,
   forum: results.filter(r => r.source === "forum").length,
   wiki: results.filter(r => r.source === "wiki").length,
 };
 
 const sources = [
   { key: "blog", label: "Blog", color: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" },
-  { key: "shop", label: "Shop", color: "bg-sky-500/10 text-sky-400 border-sky-500/20" },
   { key: "forum", label: "Forum", color: "bg-purple-500/10 text-purple-400 border-purple-500/20" },
   { key: "wiki", label: "Wiki", color: "bg-amber-500/10 text-amber-400 border-amber-500/20" },
 ];
@@ -39,15 +37,15 @@ const sources = [
 
 <Layout
   title={query ? `Search: "${query}" — Stagea` : "Search — Stagea"}
-  description="Federated community search across the Nissan Stagea forum, wiki, blog and parts catalogue."
+  description="Search the Nissan Stagea community across the forum, wiki, and blog."
 >
   <div class="max-w-4xl mx-auto py-8">
     <header class="mb-10 text-center">
       <h1 class="text-4xl font-extrabold tracking-tight bg-gradient-to-r from-white via-neutral-100 to-neutral-400 bg-clip-text text-transparent">
-        Federated Search
+        Search Stagea Stuff
       </h1>
       <p class="mt-2 text-neutral-400 max-w-xl mx-auto">
-        Query the entire Stagea community ecosystem in one click — forum threads, wiki articles, blog stories, and product listings.
+        Find answers across the forum, wiki, and blog in one place.
       </p>
     </header>
 
@@ -114,11 +112,6 @@ const sources = [
                       <span class={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border ${sourceConfig?.color || "bg-neutral-900 border-neutral-800 text-neutral-400"}`}>
                         {result.source}
                       </span>
-                      {result.price && (
-                        <span class="text-xs font-semibold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
-                          {result.price}
-                        </span>
-                      )}
                       {result.publishedAt && (
                         <time class="text-xs text-neutral-500">
                           {new Date(result.publishedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
@@ -144,7 +137,7 @@ const sources = [
             </svg>
             <h3 class="text-lg font-bold text-white mb-1">No community results found</h3>
             <p class="text-sm text-neutral-500 max-w-sm mx-auto">
-              We couldn't find matches across our forum, wiki, blog, or store. Try checking your spelling or using different keywords.
+              We couldn't find matches across the forum, wiki, or blog. Try checking your spelling or using different keywords.
             </p>
           </div>
         )}
@@ -154,15 +147,15 @@ const sources = [
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
         <div class="p-6 rounded-xl border border-neutral-900 bg-neutral-950/20">
           <h3 class="text-sm font-semibold text-neutral-300 uppercase tracking-wider mb-3 flex items-center gap-2">
-            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> How Federated Search Works
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> How search works
           </h3>
           <p class="text-sm text-neutral-400 leading-relaxed">
-            The Stagea shell site utilizes 12-factor backing service interfaces to parallel-fetch content directly from independent application nodes. This isolates service failures and prevents single-point-of-failure bottlenecks.
+            Search looks across the community forum, wiki, and blog at the same time. Each service keeps working independently if one is unavailable.
           </p>
         </div>
         <div class="p-6 rounded-xl border border-neutral-900 bg-neutral-950/20">
           <h3 class="text-sm font-semibold text-neutral-300 uppercase tracking-wider mb-3 flex items-center gap-2">
-            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Target Endpoints
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Sources
           </h3>
           <ul class="text-xs text-neutral-400 space-y-2">
             <li class="flex justify-between border-b border-neutral-900 pb-1.5">
@@ -173,12 +166,8 @@ const sources = [
               <span>MediaWiki Query API</span>
               <span class="text-neutral-500">Active</span>
             </li>
-            <li class="flex justify-between border-b border-neutral-900 pb-1.5">
-              <span>Ghost Content API</span>
-              <span class="text-neutral-500">Active</span>
-            </li>
             <li class="flex justify-between">
-              <span>Saleor GraphQL API</span>
+              <span>Ghost Content API</span>
               <span class="text-neutral-500">Active</span>
             </li>
           </ul>

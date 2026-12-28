@@ -10,7 +10,7 @@ The Astro Shell is the single public-facing gateway ("the Edge"). It is the only
 
 ```mermaid
 graph TD
-    User[Public Browser] -->|HTTPS Requests| Shell[Astro Shell Edge<br>app.stagea-stuff.com]
+    User[Public Browser] -->|HTTPS Requests| Shell[Astro Shell Edge<br>app.stageastuff.com]
     Shell -->|1. Authenticates Session| Keycloak[Keycloak IdP<br>auth:8080]
     
     subgraph Isolated Network Bridge

@@ -1,11 +1,11 @@
 # `shell/`
 
-End-user-facing Stagea community shell. This is the application that will live at `app.stagea-stuff.com` (and serve as the marketing root for `stagea-stuff.com`). Per `docs/site-plan.md` §5, the shell owns:
+End-user-facing Stagea Stuff community shell at `stageastuff.com` (apex). Per `docs/site-plan.md` §5, the shell owns:
 
 - **Landing page** (this scaffold's `/`).
 - **Global header / navbar** linking to every Stagea service.
-- **Federated search** across forum / wiki / blog / shop  *— planned, not in this scaffold.*
-- **OIDC session exchange** with the `auth/` Keycloak service  *— planned, not in this scaffold.*
+- **Search** across forum / wiki / blog (shop search waits for the Saleor shop).
+- **Account hub** — currently an account status/coming-soon page; unified OIDC sign-in with the `auth/` Keycloak service is Phase 3.
 
 ## Stack
 
@@ -17,7 +17,7 @@ End-user-facing Stagea community shell. This is the application that will live a
 | Package manager | pnpm 10 (Corepack) |
 | Node | 20 LTS or newer |
 
-The Astro `node` adapter is in place so the future `/account`, `/search`, and `/api/*` routes can run server logic. Static pages still pre-render where useful — add `export const prerender = true;` to any page that doesn't need request-time data.
+The Astro `node` adapter is in place so `/search` and future `/api/*` routes can run server logic. Static pages still pre-render where useful — add `export const prerender = true;` to any page that doesn't need request-time data.
 
 ## What's in this scaffold
 
@@ -38,19 +38,22 @@ shell/
     │   └── Layout.astro    # html/head/body/footer wrapper
     └── pages/
         ├── index.astro     # landing page (hero + service cards)
-        ├── search.astro    # placeholder; no search yet
-        └── account.astro   # placeholder; no login yet
+        ├── search.astro    # search across forum / wiki / blog
+        ├── account.astro   # account status / coming-soon hub
+        └── healthz.ts      # liveness endpoint
 ```
 
 ## Routes
 
 | Path | State | Description |
 | --- | --- | --- |
-| `/` | live | Hero + cards for forum / wiki / blog / shop |
-| `/search` | placeholder | Reserved for federated search. UI exists, no backend wired |
-| `/account` | placeholder | Reserved for OIDC login. UI exists, no backend wired |
+| `/` | live | Hero + cards for forum / wiki / blog |
+| `/search` | live | Searches forum / wiki / blog (shop search deferred) |
+| `/account` | coming soon | Account hub; per-service accounts for now, unified sign-in is Phase 3 |
+| `/admin` | redirect | Redirects to `/` until the identity layer lands |
+| `/account/dashboard` | redirect | Redirects to `/account` until unified sign-in lands |
 
-The navbar links forum / wiki / blog / shop at their current `localhost:<port>` URLs. When a reverse-proxy edge lands in `infra/`, switch those to `/forum`, `/wiki`, `/blog`, `/shop` on the same origin.
+The navbar links forum / wiki / blog via the production env URLs (`FORUM_URL`, `WIKI_URL`, `BLOG_URL`). Shop and Keycloak are deferred to Phase 3 for the community-core soft launch.
 
 ## Running it
 

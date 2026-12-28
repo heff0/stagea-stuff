@@ -22,7 +22,7 @@ plan or env placeholder mentions them.
 | Scaling after go-live | Decision record: [scaling_plan.md](./deployment/scaling_plan.md). Stay on Compose through 1,000 users unless RAM/disk inequalities fire. |
 | **Keycloak OIDC IdP** | `auth/` and `services/auth/` are empty. Phase 3 / slice 11. `AUTH_*` keys in `infra/.env.example` are placeholders so Compose can start — they do not start an IdP. |
 | **Directus Parts API** | `parts/` and `services/parts-api/` are empty. Phase 3. |
-| Blog in production | Ghost is a local **Submodule** only. Not in `infra/compose.yaml`. Phase 2 / slice 9. |
+| Blog in production | Ghost 6.72 + MySQL 8.4 are in `infra/compose.yaml` (slice 9). First-run owner setup and Content API key are in [LAUNCH_GUIDE.md](./deployment/LAUNCH_GUIDE.md). |
 | Shop in production | Storefront is a local **Submodule** only. No Saleor backend in this repo. Phase 3 / slice 11. |
 | Observability | Slice 10 not started. Phase 1 healthchecks exist; no uptime probe or disk alert. |
 | Independent Shell deploys | Implemented: `./infra/deploy.sh --module shell` and path-filtered `deploy.yml`. Default `./infra/deploy.sh` is still full-stack. [ci-cd.md](./deployment/ci-cd.md). |
@@ -43,14 +43,15 @@ hostname. Image pins, named volumes, and later-phase rows:
 flowchart LR
   Browser --> DNS
   DNS --> Caddy["Caddy :443 TLS"]
-  Caddy -->|"stagea-stuff.com"| Shell["Astro Shell"]
+  Caddy -->|"stageastuff.com"| Shell["Astro Shell"]
   Caddy -->|"forum."| Forum["NodeBB"]
   Caddy -->|"wiki."| Wiki["MediaWiki"]
+  Caddy -->|"blog."| Blog["Ghost"]
   Forum --> Redis["Redis internal"]
   Wiki --> MariaDB["MariaDB internal"]
 ```
 
-`www.stagea-stuff.com` and `app.stagea-stuff.com` are Caddy permanent redirects
+`www.stageastuff.com` and `app.stageastuff.com` are Caddy permanent redirects
 to the apex. They are not application processes.
 
 Operator how: [GO_LIVE.md](./deployment/GO_LIVE.md). After initial setup:
@@ -92,7 +93,7 @@ flowchart TB
 
 Production **does not** clone **Submodules**. `forum/` and `wiki/` on the VPS
 stay unpopulated; Compose pulls `ghcr.io/nodebb/nodebb` and `mediawiki`.
-`blog/` and `shop/` are the same rule once those phases land.
+`shop/` follows the same rule once that phase lands.
 
 Local development **does** clone **Submodules**. Install index:
 [install-guides.md](./install-guides.md).
@@ -124,10 +125,10 @@ Short status:
 
 * **Live in Phase 1 Compose:** apex **Astro Shell**, `forum.` NodeBB + Redis,
   `wiki.` MediaWiki + MariaDB, Caddy TLS, `www`/`app` redirects.
-* **In the repo, not in production Compose:** Ghost (`blog/`), Saleor storefront
+* **In the repo, not in production Compose:** Saleor storefront (`shop/`, Phase 3)
   (`shop/`) — local **Submodules** only.
 * **Planned, directories empty:** **Keycloak OIDC IdP**, **Directus Parts API**.
-* **Phased later:** blog (slice 9), observability (slice 10), identity and
+* **Phased later:** observability (slice 10), identity and
   commerce (slice 11). Ordered list: [production_plan.md §7](./deployment/production_plan.md#7-vertical-slices).
 
 ---
@@ -139,7 +140,7 @@ Single sign-on is **deferred**. The **Keycloak OIDC IdP** is the chosen provider
 No realm, no clients, no federation.
 
 Phase 1 services use their own first-run admin wizards (NodeBB, MediaWiki).
-Do not point operators at `auth.stagea-stuff.com` as if it exists.
+Do not point operators at `auth.stageastuff.com` as if it exists.
 
 ---
 

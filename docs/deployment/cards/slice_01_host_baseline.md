@@ -51,14 +51,14 @@ Target: **Ubuntu 24.04 LTS, 2 vCPU, 8 GB RAM, 80 GB disk.** Provider-agnostic (H
 
 Point at the VPS public IPv4 (and IPv6 `AAAA` if the host has it). TTL 300 while iterating.
 
-* `A` `stagea-stuff.com` → VPS
+* `A` `stageastuff.com` → VPS
 * `A` `www` → VPS
 * `A` `app` → VPS (permanent redirect to apex starts in slice 2)
 * `A` `forum` → VPS (route lands in slice 4; record now so ACME is not blocked later)
 * `A` `wiki` → VPS (route lands in slice 5)
 * Do **not** require `blog`, `shop`, `auth`, or `parts` records in Phase 1
 
-Verify: `dig +short forum.stagea-stuff.com` returns the VPS IP before slice 2 starts Caddy.
+Verify: `dig +short forum.stageastuff.com` returns the VPS IP before slice 2 starts Caddy.
 
 ### Compose / Caddy / health
 

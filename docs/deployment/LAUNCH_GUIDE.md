@@ -1,6 +1,6 @@
 # Blog node launch guide (slice 9)
 
-Copy-paste operator steps for `blog.stagea-stuff.com` after slice 9 (`518497a`). **How**, not why.
+Copy-paste operator steps for `blog.stageastuff.com` after slice 9 (`518497a`). **How**, not why.
 
 Phase 1 (host, DNS for apex / `www` / `forum` / `wiki`, first `./infra/deploy.sh`, NodeBB and MediaWiki wizards) is [GO_LIVE.md](./GO_LIVE.md). This file is the remainder from the slice 9 completion report. Run every command from the clone (`/opt/stagea`). `deploy.sh`, `backup.sh`, and `restore.sh` resolve the repo root themselves.
 
@@ -15,16 +15,16 @@ Official images only (`ghost:6.72`, `mysql:8.4`). Do not build the `blog/` **Sub
 
 ## 1. Deployment options
 
-Three targets. Option A is the host that already serves `stagea-stuff.com`. Option B is a separate public VPS ([ROLLOUT_PLAN.md](./ROLLOUT_PLAN.md) Track V). Run Option C on a Proxmox KVM guest, then bring Option B up. §2–§6 are the same commands on the target you picked.
+Three targets. Option A is the host that already serves `stageastuff.com`. Option B is a separate public VPS ([ROLLOUT_PLAN.md](./ROLLOUT_PLAN.md) Track V). Run Option C on a Proxmox KVM guest, then bring Option B up. §2–§6 are the same commands on the target you picked.
 
 ### Option A — Co-host on the existing host
 
-Same `infra/compose.yaml` and same Caddy. The `blog.stagea-stuff.com` block in `infra/Caddyfile` reverse-proxies `blog:2368`. Caddy remains the only process on host ports `80` and `443`.
+Same `infra/compose.yaml` and same Caddy. The `blog.stageastuff.com` block in `infra/Caddyfile` reverse-proxies `blog:2368`. Caddy remains the only process on host ports `80` and `443`.
 
-Finish §2 so `infra/.env` contains the blog keys and stays mode `600`. Create `A` and `AAAA` records for `blog.stagea-stuff.com` pointing at this host. TTL **300**. Confirm they resolve here before Caddy asks Let's Encrypt for that name:
+Finish §2 so `infra/.env` contains the blog keys and stays mode `600`. Create `A` and `AAAA` records for `blog.stageastuff.com` pointing at this host. TTL **300**. Confirm they resolve here before Caddy asks Let's Encrypt for that name:
 
 ```bash
-dig +short blog.stagea-stuff.com
+dig +short blog.stageastuff.com
 ```
 
 Phase 1 is already up, so start Ghost and MySQL only:
@@ -47,13 +47,13 @@ Ghost and MySQL add about 1 GB of idle RAM (the planning model in [scaling_plan.
 
 Any public Linux VPS. The provider is undecided (Track V). Clone at `/opt/stagea`. This host gets its own `infra/.env` and its own restic repository. First boot is the full-stack health-wait from §3. `--module blog` does not start Caddy, so it is not the first command on an empty host.
 
-Create `A` and `AAAA` records for `blog.stagea-stuff.com` pointing at this VPS. TTL **300**. `dig +short` must show this host before Caddy starts:
+Create `A` and `AAAA` records for `blog.stageastuff.com` pointing at this VPS. TTL **300**. `dig +short` must show this host before Caddy starts:
 
 ```bash
-dig +short blog.stagea-stuff.com
+dig +short blog.stageastuff.com
 ```
 
-`infra/Caddyfile` also has site blocks for `stagea-stuff.com`, `www.stagea-stuff.com`, `app.stagea-stuff.com`, `forum.stagea-stuff.com`, and `wiki.stagea-stuff.com`. Those names stay on the Option A host. Comment those blocks out on this VPS before the first Caddy start (Track V step V6). Leave the `blog.stagea-stuff.com` block, and leave the global `acme_ca` line commented so issuance uses the production Let's Encrypt directory. A local edit to `infra/Caddyfile` makes `git pull --ff-only` fail, so skip the pull on deploy (command below).
+`infra/Caddyfile` also has site blocks for `stageastuff.com`, `www.stageastuff.com`, `app.stageastuff.com`, `forum.stageastuff.com`, and `wiki.stageastuff.com`. Those names stay on the Option A host. Comment those blocks out on this VPS before the first Caddy start (Track V step V6). Leave the `blog.stageastuff.com` block, and leave the global `acme_ca` line commented so issuance uses the production Let's Encrypt directory. A local edit to `infra/Caddyfile` makes `git pull --ff-only` fail, so skip the pull on deploy (command below).
 
 Own env file. `./infra/deploy.sh` refuses a missing `infra/.env`, a world-readable file, or a mode more permissive than `0640`, and it refuses any empty required key. Copy the example, mode `600`, and fill every key that file lists, including `ACME_EMAIL`, `GHOST_CONTENT_API_KEY`, `BLOG_DB_NAME`, `BLOG_DB_USER`, `BLOG_DB_PASSWORD`, and `BLOG_DB_ROOT_PASSWORD`. New passwords (§2). This file is not the co-host's `infra/.env`. `SHELL_IMAGE` defaults to `ghcr.io/heff0/stagea-shell:main`; `deploy.sh` pulls images and does not build them (Track V step V7).
 
@@ -74,7 +74,7 @@ Exit check: the script prints `preflight ok`.
 DEPLOY_HEALTH_TIMEOUT=300 ./infra/deploy.sh --skip-git-pull
 ```
 
-Exit check: the health-wait covers `caddy`, `shell`, `forum`, `forum-redis`, `wiki`, `wiki-db`, `blog`, and `blog-db`. The `blog` summary row is `https://blog.stagea-stuff.com`.
+Exit check: the health-wait covers `caddy`, `shell`, `forum`, `forum-redis`, `wiki`, `wiki-db`, `blog`, and `blog-db`. The `blog` summary row is `https://blog.stageastuff.com`.
 
 Own restic repository. `./infra/backup.sh` runs `restic forget --prune` for tag `stagea`, so `RESTIC_REPOSITORY` is a bucket only this host writes. Required non-empty keys: `RESTIC_REPOSITORY`, `RESTIC_PASSWORD`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`. Optional: `AWS_DEFAULT_REGION`, `RESTIC_KEEP_DAILY`, `RESTIC_KEEP_WEEKLY`, `RESTIC_KEEP_MONTHLY`. `RESTIC_PASSWORD` is not the object-storage secret. The bucket provider is not the VPS provider. `restic` must be on `PATH`. `infra/.env` is not inside the snapshot.
 
@@ -86,7 +86,7 @@ Own restic repository. `./infra/backup.sh` runs `restic forget --prune` for tag 
 
 ### Option C — Proxmox KVM dry-run (Track P)
 
-Run this before Option B goes live. Track P is a Proxmox **KVM** guest ([ROLLOUT_PLAN.md](./ROLLOUT_PLAN.md) §4). Nested Docker-in-LXC is forbidden. No public DNS: do not publish `A` or `AAAA` records for `blog.stagea-stuff.com` or the other Caddy names pointing at this guest.
+Run this before Option B goes live. Track P is a Proxmox **KVM** guest ([ROLLOUT_PLAN.md](./ROLLOUT_PLAN.md) §4). Nested Docker-in-LXC is forbidden. No public DNS: do not publish `A` or `AAAA` records for `blog.stageastuff.com` or the other Caddy names pointing at this guest.
 
 Use the Let's Encrypt staging ACME endpoint. In `infra/Caddyfile`, uncomment the line that is already there:
 
@@ -112,7 +112,7 @@ DEPLOY_HEALTH_TIMEOUT=300 ./infra/deploy.sh --skip-git-pull
 
 Exit check for `--check`: `preflight ok`.
 
-Caddy's health check is `wget` against `http://127.0.0.1:2019/config/`. A healthy `caddy` row means the admin API answered. It does not mean a certificate was issued. With no public DNS, staging HTTP-01 for `blog.stagea-stuff.com` does not complete. The script proof below still runs: `deploy.sh` waits on container health, not on ACME.
+Caddy's health check is `wget` against `http://127.0.0.1:2019/config/`. A healthy `caddy` row means the admin API answered. It does not mean a certificate was issued. With no public DNS, staging HTTP-01 for `blog.stageastuff.com` does not complete. The script proof below still runs: `deploy.sh` waits on container health, not on ACME.
 
 Prove `backup.sh` against a lab-only repository. Fill non-empty `RESTIC_REPOSITORY`, `RESTIC_PASSWORD`, `AWS_ACCESS_KEY_ID`, and `AWS_SECRET_ACCESS_KEY`. Both scripts `source` `infra/.env` with `set -a`, which overwrites exported `RESTIC_*` and `AWS_*`. Keep this repository off the Option B bucket (`backup.sh` would `forget --prune` anything else in a shared repo).
 
@@ -186,10 +186,10 @@ MySQL reads `BLOG_DB_NAME`, `BLOG_DB_USER`, `BLOG_DB_PASSWORD`, and `BLOG_DB_ROO
 
 Option A, when Phase 1 is already up, uses `--module blog --with-db` from §1. This section is the full-stack deploy. Option B runs it with `--skip-git-pull` after the local Caddyfile edit in §1.
 
-Create `A` and `AAAA` records for `blog.stagea-stuff.com` pointing at this host. TTL **300** while iterating. Confirm they resolve here before Caddy asks Let's Encrypt for that name.
+Create `A` and `AAAA` records for `blog.stageastuff.com` pointing at this host. TTL **300** while iterating. Confirm they resolve here before Caddy asks Let's Encrypt for that name.
 
 ```bash
-dig +short blog.stagea-stuff.com
+dig +short blog.stageastuff.com
 ```
 
 First Ghost boot often exceeds the 120s health-wait default (`blog` `start_period` is 60s, and MySQL must be healthy first):
@@ -198,9 +198,9 @@ First Ghost boot often exceeds the 120s health-wait default (`blog` `start_perio
 DEPLOY_HEALTH_TIMEOUT=300 ./infra/deploy.sh
 ```
 
-That full deploy health-waits `caddy`, `shell`, `forum`, `forum-redis`, `wiki`, `wiki-db`, `blog`, and `blog-db`. The summary row for `blog` is `https://blog.stagea-stuff.com`.
+That full deploy health-waits `caddy`, `shell`, `forum`, `forum-redis`, `wiki`, `wiki-db`, `blog`, and `blog-db`. The summary row for `blog` is `https://blog.stageastuff.com`.
 
-If Caddy was already running, a full `up` does not reload the bind-mounted `infra/Caddyfile`. Load `blog.stagea-stuff.com` with:
+If Caddy was already running, a full `up` does not reload the bind-mounted `infra/Caddyfile`. Load `blog.stageastuff.com` with:
 
 ```bash
 ./infra/deploy.sh --skip-git-pull --module caddy
@@ -209,7 +209,7 @@ If Caddy was already running, a full `up` does not reload the bind-mounted `infr
 `--module caddy` runs `caddy reload` inside the existing container, or recreates `caddy` only when reload fails. It does not recreate Ghost.
 
 ```bash
-curl -I https://blog.stagea-stuff.com
+curl -I https://blog.stageastuff.com
 ```
 
 Exit check: HTTPS (a real certificate, not an ACME error page). Ghost admin is not created yet. Nothing on the host publishes `2368` or MySQL `3306`. Database host inside Compose is `blog-db`.
@@ -218,7 +218,7 @@ Exit check: HTTPS (a real certificate, not an ACME error page). Ghost admin is n
 
 ## 4. Ghost owner and Content API key
 
-1. Open `https://blog.stagea-stuff.com/ghost/` and create the owner account.
+1. Open `https://blog.stageastuff.com/ghost/` and create the owner account.
 2. In Ghost admin: **Settings → Integrations → custom integration**. Copy the Content API key.
 3. In `infra/.env`, replace the placeholder:
 
@@ -236,7 +236,7 @@ with the key from that integration (one line, no spaces). `change-me` is only th
 
 `--module shell` pulls and runs `up -d --no-deps` for `shell` only. Forum, wiki, and blog stay up. `--with-db` is valid only with `--module wiki` or `--module blog`; do not pass it here.
 
-Exit check: `https://blog.stagea-stuff.com/ghost/` opens the admin for the owner you created. A published post is still on the blog after a later `./infra/deploy.sh`.
+Exit check: `https://blog.stageastuff.com/ghost/` opens the admin for the owner you created. A published post is still on the blog after a later `./infra/deploy.sh`.
 
 ---
 
@@ -323,7 +323,7 @@ rm -rf /var/tmp/stagea-restore
 
 The **Astro Shell** home page does not render post summaries. That still needs a Shell change.
 
-Search already calls the Ghost Content API. It uses `GHOST_CONTENT_API_KEY` and `BLOG_URL` (`https://blog.stagea-stuff.com/`). After §4, search can read posts. While the key is still `change-me`, that call has no real credential.
+Search already calls the Ghost Content API. It uses `GHOST_CONTENT_API_KEY` and `BLOG_URL` (`https://blog.stageastuff.com/`). After §4, search can read posts. While the key is still `change-me`, that call has no real credential.
 
 ---
 

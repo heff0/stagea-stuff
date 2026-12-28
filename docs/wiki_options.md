@@ -41,7 +41,7 @@ Each of these will live in `wiki/extensions/Stagea<Name>/` and follow the standa
 
 ### 4.1 `StageaPartsLink`
 
-- **Purpose:** render `{{PartsLink|<partNumber>}}` on any wiki page as a live link to the corresponding record in the Directus parts API (`parts.stagea-stuff.com`).
+- **Purpose:** render `{{PartsLink|<partNumber>}}` on any wiki page as a live link to the corresponding record in the Directus parts API (`parts.stageastuff.com`).
 - **Behaviour:** on save, the extension resolves the part number via `GET /items/parts?filter[number][_eq]=…` and caches the result in the wiki's object cache for 24 h.
 - **Dependencies:** the `parts/` service must be live; until then this extension is deferred.
 
@@ -53,7 +53,7 @@ Each of these will live in `wiki/extensions/Stagea<Name>/` and follow the standa
 ### 4.3 `StageaSSO`
 
 - **Purpose:** let Keycloak (once `auth/` exists) act as the wiki's identity provider via OIDC.
-- **Behaviour:** thin wrapper around `PluggableAuth` + `OpenIDConnect` configured against `https://auth.stagea-stuff.com/realms/stagea`. No local passwords in production.
+- **Behaviour:** thin wrapper around `PluggableAuth` + `OpenIDConnect` configured against `https://auth.stageastuff.com/realms/stagea`. No local passwords in production.
 
 ## 5. Content Population Playbook
 

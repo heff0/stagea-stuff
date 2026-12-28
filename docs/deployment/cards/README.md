@@ -1,6 +1,6 @@
 # Production Go-Live Sprint Cards
 
-Vertical-slice cards for taking `stagea-stuff.com` live. The slice list and order are fixed in the [Production Deployment Plan §7](../production_plan.md#7-vertical-slices). Do not invent a different list or reorder.
+Vertical-slice cards for taking `stageastuff.com` live. The slice list and order are fixed in the [Production Deployment Plan §7](../production_plan.md#7-vertical-slices). Do not invent a different list or reorder.
 
 **Phase 1 slices 02–06 are implemented in the repo.** Slice 01 is documented; the operator performs it on the VPS. Slice 7 (backup scripts + timer) is in the repo — restore drill still required on a host. Slice 8 is partial (GHCR + per-module deploy; host `build:` remains as fallback). Slice 9 (blog) is implemented in the repo; the operator still does DNS, the Ghost owner wizard, and the Content API key. Slices 10–11 remain not started.
 
@@ -64,7 +64,7 @@ These are already decided in the plan. Cards encode them; they do not reopen the
 * One Linux VPS, one `infra/compose.yaml`, Caddy on host ports `80`/`443` **only**.
 * Official images for NodeBB, MediaWiki, Redis, MariaDB, Caddy — never build **Submodules** in production.
 * Only the **Astro Shell** is built from this repo (`shell/Dockerfile`).
-* Apex `stagea-stuff.com` serves the Astro Shell; `www` and `app` redirect to apex.
+* Apex `stageastuff.com` serves the Astro Shell; `www` and `app` redirect to apex.
 * Internal Compose network; no host `ports:` except Caddy.
 * One command after initial setup: `./infra/deploy.sh`.
 * Escape hatch: `docker compose -f infra/compose.yaml --env-file infra/.env up -d`.

@@ -64,7 +64,7 @@ Rules:
 
 * No auth, no cookies, no fetch to forum/wiki/Ghost/Keycloak/Directus Parts API.
 * Always `200` + `ok` if the Node process is up. Readiness of **Submodules** is not this probe's job.
-* Publicly reachable at `https://stagea-stuff.com/healthz` (fine; no secrets).
+* Publicly reachable at `https://stageastuff.com/healthz` (fine; no secrets).
 
 `shell/Dockerfile` — append after `EXPOSE 4321`:
 
@@ -129,17 +129,17 @@ Caddy already joins `stagea-net`. Add `depends_on: { shell: { condition: service
 ### Caddy routes (slice 3)
 
 ```caddy
-stagea-stuff.com {
+stageastuff.com {
     reverse_proxy shell:4321
     header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
 }
 
-www.stagea-stuff.com {
-    redir https://stagea-stuff.com{uri} permanent
+www.stageastuff.com {
+    redir https://stageastuff.com{uri} permanent
 }
 
-app.stagea-stuff.com {
-    redir https://stagea-stuff.com{uri} permanent
+app.stageastuff.com {
+    redir https://stageastuff.com{uri} permanent
 }
 ```
 
@@ -155,11 +155,11 @@ Reuse these names exactly ([shell_deployment.md §3](../shell_deployment.md#3-pr
 | `HOST` | `0.0.0.0` | Bind inside the container. |
 | `PORT` | `4321` | Container-internal only. |
 | `PUBLIC_SITE_NAME` | `Stagea Community` | |
-| `FORUM_URL` | `https://forum.stagea-stuff.com/` | Public URL for nav; forum process starts in slice 4. |
-| `WIKI_URL` | `https://wiki.stagea-stuff.com/` | Public URL for nav; wiki process starts in slice 5. |
-| `BLOG_URL` | `https://blog.stagea-stuff.com/` | Placeholder URL only. **Do not start Ghost.** |
-| `SHOP_URL` | `https://shop.stagea-stuff.com/` | Placeholder URL only. **Do not start Saleor.** |
-| `AUTH_ISSUER_URL` | `https://auth.stagea-stuff.com/realms/stagea` | Placeholder. **Do not start the Keycloak OIDC IdP.** Schema is optional; Shell boots without it. |
+| `FORUM_URL` | `https://forum.stageastuff.com/` | Public URL for nav; forum process starts in slice 4. |
+| `WIKI_URL` | `https://wiki.stageastuff.com/` | Public URL for nav; wiki process starts in slice 5. |
+| `BLOG_URL` | `https://blog.stageastuff.com/` | Placeholder URL only. **Do not start Ghost.** |
+| `SHOP_URL` | `https://shop.stageastuff.com/` | Placeholder URL only. **Do not start Saleor.** |
+| `AUTH_ISSUER_URL` | `https://auth.stageastuff.com/realms/stagea` | Placeholder. **Do not start the Keycloak OIDC IdP.** Schema is optional; Shell boots without it. |
 | `AUTH_CLIENT_ID` | `shell-client` | Placeholder. |
 | `AUTH_CLIENT_SECRET` | `change-me` | Placeholder secret; real value in Phase 3. |
 | `GHOST_CONTENT_API_KEY` | `change-me` | Placeholder; real value in slice 9. |
@@ -172,8 +172,8 @@ Reuse these names exactly ([shell_deployment.md §3](../shell_deployment.md#3-pr
 | Check | Command / expect |
 | :--- | :--- |
 | Container | `docker compose -f infra/compose.yaml --env-file infra/.env ps` → `shell` and `caddy` are `healthy` |
-| Public | `curl -fsS https://stagea-stuff.com/healthz` → `ok` |
-| Apex HTML | `curl -fsS https://stagea-stuff.com` → real Astro Shell HTML (not the slice 2 placeholder) |
+| Public | `curl -fsS https://stageastuff.com/healthz` → `ok` |
+| Apex HTML | `curl -fsS https://stageastuff.com` → real Astro Shell HTML (not the slice 2 placeholder) |
 | Forwarded proto | Shell logs or a temporary debug header / SSR check that the request is treated as HTTPS (`X-Forwarded-Proto: https`). Caddy default; fail the slice if cookies would be marked insecure. |
 | Restart | `docker compose -f infra/compose.yaml --env-file infra/.env restart shell` — `/healthz` returns `ok` again without a manual `up`. |
 
@@ -190,9 +190,9 @@ Reuse these names exactly ([shell_deployment.md §3](../shell_deployment.md#3-pr
 
 From [production_plan.md §7 slice 3](../production_plan.md#slice-3--shell-edge-online):
 
-1. **Demo**: `https://stagea-stuff.com` serves the real Astro Shell, server-rendered (view-source shows the landing markup, not an empty SPA shell).
+1. **Demo**: `https://stageastuff.com` serves the real Astro Shell, server-rendered (view-source shows the landing markup, not an empty SPA shell).
 2. **Test**: `docker compose ps` shows `shell` `healthy`; the Shell receives `X-Forwarded-Proto: https`; `restart shell` recovers automatically.
-3. `https://stagea-stuff.com/healthz` returns `200` and `ok` with no auth.
+3. `https://stageastuff.com/healthz` returns `200` and `ok` with no auth.
 4. `www` and `app` still redirect to apex.
 5. `shell` has **no** `ports:` mapping. `ss -lntp` / `docker compose ps` show host `80`/`443` on Caddy only.
 6. `infra/.env.example` lists every Shell variable from [shell_deployment.md §3](../shell_deployment.md#3-production-environment-checklist).

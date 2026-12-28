@@ -76,7 +76,7 @@ Numbered steps to bring the **full community website** online securely, on eithe
 2. Do **not** `docker compose down -v`.
 3. Do **not** start Saleor, Keycloak, or Directus before the pre-traffic bar and real users (slice 11 policy).
 4. Do **not** put Track P and Track V on the **same** restic repository with write access — Track P `backup.sh` would `forget --prune` production snapshots.
-5. Do **not** run an unmodified production `Caddyfile` on Track P against public ACME for `*.stagea-stuff.com` — it burns Let’s Encrypt rate limits and never validates.
+5. Do **not** run an unmodified production `Caddyfile` on Track P against public ACME for `*.stageastuff.com` — it burns Let’s Encrypt rate limits and never validates.
 6. First `./infra/deploy.sh`: export `DEPLOY_HEALTH_TIMEOUT=300` (NodeBB first boot often exceeds the 120s default).
 7. Resolve **GHCR before** the first full `compose pull` (see V7 / P8). Local-only tags are an **escape hatch**, not a `deploy.sh` path.
 
@@ -84,7 +84,7 @@ Numbered steps to bring the **full community website** online securely, on eithe
 
 ## 3. Numbered rollout — Track V (VPS, provider-agnostic)
 
-**Goal:** public `*.stagea-stuff.com` at 100% pre-traffic, then open invites.
+**Goal:** public `*.stageastuff.com` at 100% pre-traffic, then open invites.
 
 | Step | Action | Exit check |
 | ---: | :--- | :--- |
@@ -95,13 +95,13 @@ Numbered steps to bring the **full community website** online securely, on eithe
 | **V5** | `cp infra/.env.example infra/.env`; `chmod 600`; fill required keys with unique secrets; password-manager copy. | `git check-ignore -v infra/.env` matches; `./infra/deploy.sh --check` → `preflight ok` |
 | **V6** | DNS A/AAAA (TTL 300) for every name Caddy serves: apex, `www`, `forum`, `wiki`, and **`app`** (required while the `app.` block exists in `Caddyfile` — or comment that block out before first Caddy start). Confirm with `dig +short` **before** Caddy. | Dig returns this VPS IP for apex, `www`, `forum`, `wiki`, and `app` (unless block removed) |
 | **V7** | GHCR before first pull. Confirm Actions has a green **publish-shell** (or dispatch `module=shell`). Then either (a) make `stagea-shell` public, or (b) `docker login ghcr.io` on the VPS. **Escape hatch only:** (c) `SHELL_IMAGE=stagea-shell:local` and `docker compose -f infra/compose.yaml --env-file infra/.env up -d --build shell` — **`deploy.sh` always pulls and does not build**, so it fails on a local-only tag. | `docker pull ghcr.io/heff0/stagea-shell:main` (or chosen SHA) succeeds, **or** escape-hatch build completed |
-| **V8** | Optional: uncomment Let’s Encrypt **staging CA** in `Caddyfile`; `DEPLOY_HEALTH_TIMEOUT=300 ./infra/deploy.sh`. Apply Caddyfile edits with `./infra/deploy.sh --skip-git-pull --module caddy` (plain `up -d` will **not** reload a bind-mounted Caddyfile). | `curl -vI https://forum.stagea-stuff.com` shows staging issuer (e.g. (STAGING) Let’s Encrypt). Note: Caddy “healthy” only means admin API is up — not that ACME succeeded |
-| **V9** | Comment staging CA; run `./infra/deploy.sh --skip-git-pull --module caddy`. | `curl -vI https://stagea-stuff.com` shows a **public** Let’s Encrypt (or equivalent) chain |
-| **V10** | NodeBB wizard: Redis `forum-redis`, password from `.env`, URL `https://forum.stagea-stuff.com`. | Admin login; known test post |
+| **V8** | Optional: uncomment Let’s Encrypt **staging CA** in `Caddyfile`; `DEPLOY_HEALTH_TIMEOUT=300 ./infra/deploy.sh`. Apply Caddyfile edits with `./infra/deploy.sh --skip-git-pull --module caddy` (plain `up -d` will **not** reload a bind-mounted Caddyfile). | `curl -vI https://forum.stageastuff.com` shows staging issuer (e.g. (STAGING) Let’s Encrypt). Note: Caddy “healthy” only means admin API is up — not that ACME succeeded |
+| **V9** | Comment staging CA; run `./infra/deploy.sh --skip-git-pull --module caddy`. | `curl -vI https://stageastuff.com` shows a **public** Let’s Encrypt (or equivalent) chain |
+| **V10** | NodeBB wizard: Redis `forum-redis`, password from `.env`, URL `https://forum.stageastuff.com`. | Admin login; known test post |
 | **V11** | MediaWiki installer: DB `wiki-db`. Download `LocalSettings.php` in the browser → **scp to the VPS** → `compose cp` into `wiki:/persist/LocalSettings.php` → `restart wiki`. Never `cp` onto `/var/www/html/LocalSettings.php` (lost on restart). See [GO_LIVE.md §5.2](./GO_LIVE.md#52-mediawiki) and [infra/README.md](../../infra/README.md). | Known wiki edit persists across restart |
 | **V12** | Verify Phase 1: `/healthz`, forum, wiki; `compose config` shows no host ports except Caddy; reboot host once. | All green; **no** public invites yet |
 | **V13** | After **G1** is merged: `git pull` on the VPS. `--module blog` exists; V14 is still the first blog boot (DNS + full deploy). | Compose lists blog services; `backup.sh` knows blog volumes |
-| **V14** | DNS `blog` → VPS; `DEPLOY_HEALTH_TIMEOUT=300 ./infra/deploy.sh`; Ghost owner at `/ghost/`; set `GHOST_CONTENT_API_KEY`; email works **or** explicitly disabled. | `https://blog.stagea-stuff.com` + Shell summaries |
+| **V14** | DNS `blog` → VPS; `DEPLOY_HEALTH_TIMEOUT=300 ./infra/deploy.sh`; Ghost owner at `/ghost/`; set `GHOST_CONTENT_API_KEY`; email works **or** explicitly disabled. | `https://blog.stageastuff.com` + Shell summaries |
 | **V15** | Prove GHCR pull + SHA rollback via `--module shell`. Leave `SHELL_IMAGE` pinned to the verified SHA in `infra/.env` (not floating `:main`). | Forum/wiki not recreated; SHA pin recorded |
 | **V16** | Install `restic`. Fill `RESTIC_*` / `AWS_*` (bucket provider **≠** VPS). `./infra/backup.sh --init` then `./infra/backup.sh`. | `./infra/backup.sh --list` shows a snapshot |
 | **V17** | `sudo cp infra/systemd/stagea-backup.service infra/systemd/stagea-backup.timer /etc/systemd/system/`; edit if User/`WorkingDirectory`/`EnvironmentFile` are not `deploy` / `/opt/stagea` / `/opt/stagea/infra/.env`; `daemon-reload`; `enable --now stagea-backup.timer`. | `systemctl list-timers` shows next run |
@@ -134,8 +134,8 @@ Numbered steps to bring the **full community website** online securely, on eithe
 | **P2** | Guest firewall: `22`/`80`/`443` from trusted LAN/VPN only. | Untrusted sources blocked |
 | **P3** | Docker + Compose v2 + swap + log rotation (same as V3). | `hello-world` ok |
 | **P4** | Clone `/opt/stagea`; no submodule init. | Same as V4 |
-| **P5** | Separate Track P `infra/.env`. New Redis password. Public URLs use **non-preloaded** lab names (prefer `*.stagea.lan`, `*.stagea.internal`, or a real `lab.stagea-stuff.com` subdomain you control — **avoid `*.stagea-stuff.dev`**: `.dev` is HSTS-preloaded and breaks `tls internal` without a trusted lab CA). Leave `RESTIC_*` **commented out** until P13 (so drill env can be swapped). For a **resident** Track P stack, generate new `WIKI_DB_*`. For a **production restore drill**, see P14 (DB creds must match production `LocalSettings.php`). | `--check` ok |
-| **P6** | **Hostname / TLS (pick one):** (a) private DNS or `/etc/hosts` + Caddy `tls internal` with lab CA in browser/OS trust stores; or (b) real DNS you control + HTTP-01 if publicly reachable. Never ACME production `*.stagea-stuff.com` from the lab. | HTTPS works for chosen names |
+| **P5** | Separate Track P `infra/.env`. New Redis password. Public URLs use **non-preloaded** lab names (prefer `*.stagea.lan`, `*.stagea.internal`, or a real `lab.stageastuff.com` subdomain you control — **avoid `*.stagea-stuff.dev`**: `.dev` is HSTS-preloaded and breaks `tls internal` without a trusted lab CA). Leave `RESTIC_*` **commented out** until P13 (so drill env can be swapped). For a **resident** Track P stack, generate new `WIKI_DB_*`. For a **production restore drill**, see P14 (DB creds must match production `LocalSettings.php`). | `--check` ok |
+| **P6** | **Hostname / TLS (pick one):** (a) private DNS or `/etc/hosts` + Caddy `tls internal` with lab CA in browser/OS trust stores; or (b) real DNS you control + HTTP-01 if publicly reachable. Never ACME production `*.stageastuff.com` from the lab. | HTTPS works for chosen names |
 | **P7** | Until **G2**: either `git update-index --skip-worktree infra/Caddyfile` and edit hostnames locally, **or** a Track-P-only compose file that bind-mounts a different Caddyfile. Sibling `compose.override.yaml` is **not** merged when scripts pass `-f infra/compose.yaml`. | Caddy serves Track P names only |
 | **P8** | Same as V7 (prefer GHCR pull). | Image present |
 | **P9** | `DEPLOY_HEALTH_TIMEOUT=300 ./infra/deploy.sh --skip-git-pull` (avoids `git pull --ff-only` fighting a skip-worktree Caddyfile). | Healthy; ignore `.com` URLs in summary until G2 |

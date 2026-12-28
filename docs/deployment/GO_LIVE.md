@@ -1,6 +1,6 @@
 # Stagea Production Spin-Up
 
-Copy-paste runbook for bringing `stagea-stuff.com` online. **How**, not why.
+Copy-paste runbook for bringing `stageastuff.com` online. **How**, not why.
 
 - **From zero** (have you cloned yet?): [install-guides.md](../install-guides.md) — this runbook is Path A
 - **Why / what** (platform, service map, phases, backups): [Production Deployment Plan](./production_plan.md)
@@ -16,7 +16,7 @@ Local development is a different target — see [Development Stack Deployment Gu
 
 ## 1. Purpose
 
-After one-time host setup, production is one command. This file is the operator checklist for that path. Do not start Ghost, Saleor, the **Keycloak OIDC IdP**, or the **Directus Parts API** here — those are later phases in the [plan](./production_plan.md).
+After one-time host setup, production is one command. This file is the operator checklist for the community core — **Astro Shell + forum + wiki + blog**. Saleor, the **Keycloak OIDC IdP**, and the **Directus Parts API** are later phases in the [plan](./production_plan.md); do not start them here.
 
 Assumed artifacts (landed by the implementation pass; do not invent a second layout):
 
@@ -32,7 +32,7 @@ Assumed artifacts (landed by the implementation pass; do not invent a second lay
 
 ## 2. Prerequisites
 
-- [ ] Domain `stagea-stuff.com` at a registrar / DNS provider you can edit
+- [ ] Domain `stageastuff.com` at a registrar / DNS provider you can edit
 - [ ] Ubuntu 24.04 LTS VPS: **2 vCPU / 8 GB RAM / 80 GB disk** (any provider)
 - [ ] Docker Engine **24+** and Compose **v2** (official apt repo, not distro `docker.io` / `docker-compose` v1)
 - [ ] This git repository (clone in §3; no **Submodules** on the host)
@@ -49,20 +49,22 @@ Point at the VPS public IPv4. TTL **300** while iterating. Add matching `AAAA` r
 
 | Record | Name | Required for Phase 1 |
 | :--- | :--- | :--- |
-| `A` | `stagea-stuff.com` (apex) | Yes |
+| `A` | `stageastuff.com` (apex) | Yes |
 | `A` | `www` | Yes |
 | `A` | `forum` | Yes |
 | `A` | `wiki` | Yes |
+| `A` | `blog` | Yes (community core includes the blog) |
 | `A` | `app` | Optional (permanent redirect to apex when present) |
 
-Do **not** require `blog`, `shop`, `auth`, or `parts` for go-live.
+`shop`, `auth`, and `parts` are **Phase 3** — not required for this go-live.
 
 ```bash
-# Replace with the VPS IPv4. All four must match before first Caddy start.
-dig +short stagea-stuff.com
-dig +short www.stagea-stuff.com
-dig +short forum.stagea-stuff.com
-dig +short wiki.stagea-stuff.com
+# Replace with the VPS IPv4. All listed hosts must match before first Caddy start.
+dig +short stageastuff.com
+dig +short www.stageastuff.com
+dig +short forum.stageastuff.com
+dig +short wiki.stageastuff.com
+dig +short blog.stageastuff.com
 ```
 
 ### 3.2 Host harden
@@ -139,8 +141,8 @@ Idempotent. A second run against a healthy stack is a no-op.
 | :--- | :--- |
 | `--check` | Preflight only (`.env` present / permissions / required keys; Docker + Compose v2). Changes nothing. |
 | `--skip-git-pull` | Skip `git pull --ff-only` (pinned rollback, or CI already synced the checkout). Still pulls images and reconciles the target. |
-| `--module shell\|forum\|wiki\|caddy` | Deploy that module only (`--no-deps`). A Shell change does not recreate forum or wiki. |
-| `--with-db` | With `--module wiki`, bounce `wiki-db` even if it is already healthy. |
+| `--module shell\|forum\|wiki\|blog\|caddy` | Deploy that module only (`--no-deps`). A Shell change does not recreate forum, wiki, or blog. |
+| `--with-db` | With `--module wiki` or `--module blog`, bounce that module's database even if it is already healthy. |
 
 Merges to `main` auto-deploy **only** the modules whose dedicated paths changed. That path, the GHCR image, and the GitHub secrets/vars are in **[ci-cd.md](./ci-cd.md)**. `infra/compose.yaml` edits do **not** auto-bounce the full stack.
 
@@ -154,11 +156,12 @@ Expected public URLs after a healthy Phase 1 up:
 
 | URL | What you should see |
 | :--- | :--- |
-| `https://stagea-stuff.com` | **Astro Shell** / **Shell Edge** |
-| `https://forum.stagea-stuff.com` | NodeBB (wizard on first visit, then the forum) |
-| `https://wiki.stagea-stuff.com` | MediaWiki (installer on first visit, then the wiki) |
-| `https://www.stagea-stuff.com` | Redirect → apex |
-| `https://app.stagea-stuff.com` | Redirect → apex (if the `app` record exists) |
+| `https://stageastuff.com` | **Astro Shell** / **Shell Edge** |
+| `https://forum.stageastuff.com` | NodeBB (wizard on first visit, then the forum) |
+| `https://wiki.stageastuff.com` | MediaWiki (installer on first visit, then the wiki) |
+| `https://blog.stageastuff.com` | Ghost (owner setup on first visit, then the blog) |
+| `https://www.stageastuff.com` | Redirect → apex |
+| `https://app.stageastuff.com` | Redirect → apex (if the `app` record exists) |
 
 ---
 
@@ -168,15 +171,15 @@ After the first successful `up`. Humans only — not part of `deploy.sh`.
 
 ### 5.1 NodeBB
 
-1. Open `https://forum.stagea-stuff.com`.
+1. Open `https://forum.stageastuff.com`.
 2. Complete the admin setup wizard.
 3. Redis host **`forum-redis`** (Compose service name, not `localhost`), port `6379`, password from `FORUM_REDIS_PASSWORD` in `infra/.env`.
-4. Public URL: `https://forum.stagea-stuff.com`.
+4. Public URL: `https://forum.stageastuff.com`.
 5. Finish so config lands in the `forum_data` volume. Later `up` must skip the wizard.
 
 ### 5.2 MediaWiki
 
-1. Open `https://wiki.stagea-stuff.com`.
+1. Open `https://wiki.stageastuff.com`.
 2. Run the web installer. Database host **`wiki-db`**; name / user / password from `infra/.env`.
 3. Download the generated `LocalSettings.php` to the host (e.g. `/tmp/LocalSettings.php`).
 4. Persist it into the `wiki_config` volume at `/persist` (the wiki entrypoint copies that file into the docroot on start — do not `cp` onto `/var/www/html/LocalSettings.php` or a restart will lose it):
@@ -187,22 +190,35 @@ docker compose -f infra/compose.yaml --env-file infra/.env cp /tmp/LocalSettings
 docker compose -f infra/compose.yaml --env-file infra/.env restart wiki
 ```
 
-5. Reload `https://wiki.stagea-stuff.com` — you should get the wiki, not the installer. Do **not** commit `LocalSettings.php`.
+5. Reload `https://wiki.stageastuff.com` — you should get the wiki, not the installer. Do **not** commit `LocalSettings.php`.
+
+### 5.3 Ghost (blog)
+
+1. Open `https://blog.stageastuff.com/ghost/` and create the owner account.
+2. In Ghost admin: Settings → Integrations → custom integration → create a Content API key.
+3. Put the key in `infra/.env` as `GHOST_CONTENT_API_KEY`, then redeploy the Shell:
+
+```bash
+./infra/deploy.sh --skip-git-pull --module shell
+```
+
+4. Mail is stub-disabled in Compose (`mail__transport=stub`, staff device verification off). Configure SMTP later if you want password resets and email delivery; full detail is in [LAUNCH_GUIDE.md](./LAUNCH_GUIDE.md).
 
 ---
 
 ## 6. Verify
 
 ```bash
-curl -I https://stagea-stuff.com/healthz
-curl -I https://forum.stagea-stuff.com
-curl -I https://wiki.stagea-stuff.com
-curl -I https://www.stagea-stuff.com
-curl -I https://app.stagea-stuff.com   # skip if no app record
+curl -I https://stageastuff.com/healthz
+curl -I https://forum.stageastuff.com
+curl -I https://wiki.stageastuff.com
+curl -I https://blog.stageastuff.com
+curl -I https://www.stageastuff.com
+curl -I https://app.stageastuff.com   # skip if no app record
 ```
 
 - [ ] Apex `/healthz` is HTTPS and succeeds (the **Astro Shell** health probe)
-- [ ] Forum and wiki return HTTPS (valid cert; not the Caddy or ACME error page)
+- [ ] Forum, wiki, and blog return HTTPS (valid cert; not the Caddy or ACME error page)
 - [ ] `www` (and `app` if present) redirect to the apex
 - [ ] `http://` on those hosts redirects to `https://`
 
@@ -216,7 +232,7 @@ curl -I https://app.stagea-stuff.com   # skip if no app record
 
 **Never** build **Submodules** on the host and never `git submodule update --init`. Production runs official images for NodeBB and MediaWiki. Only the **Astro Shell** is built from this repository.
 
-**Ghost, shop, and SSO later.** Do not add Ghost, Saleor, the **Keycloak OIDC IdP**, or the **Directus Parts API** to this host as part of go-live. Phase 2/3 order is in the [plan](./production_plan.md#7-vertical-slices).
+**Shop and SSO later.** Ghost + MySQL are part of the community-core stack; Saleor, the **Keycloak OIDC IdP**, and the **Directus Parts API** stay Phase 3 — do not add them to this host as part of go-live. Order is in the [plan](./production_plan.md#7-vertical-slices).
 
 **CI/CD.** After go-live, set the deploy secrets/vars in [ci-cd.md](./ci-cd.md) so a Shell merge pulls `ghcr.io/heff0/stagea-shell:<sha>` and restarts only `shell`.
 
@@ -229,7 +245,7 @@ curl -I https://app.stagea-stuff.com   # skip if no app record
 | ACME / certificate failure | DNS not propagated, or Caddy started before the `A` records pointed here | `dig +short` every hostname; wait; then `./infra/deploy.sh` again. Optional: staging CA first (§3.5). |
 | Bind error on `80` / `443` | Something else on the host claimed those ports | Only Caddy binds host ports. `sudo ss -lntp \| grep -E ':80\|:443'` and stop the other process. |
 | `deploy.sh` refuses to start | `infra/.env` missing, world-readable, or a required key empty | `ls -l infra/.env` must be `600`. Compare keys to `infra/.env.example`. `--check` validates without changing anything. |
-| Unhealthy service | App or dependency failed after `up` | `docker compose -f infra/compose.yaml --env-file infra/.env ps` then `docker compose -f infra/compose.yaml logs -f <service>` (`caddy`, `shell`, `forum`, `forum-redis`, `wiki`, `wiki-db`). |
+| Unhealthy service | App or dependency failed after `up` | `docker compose -f infra/compose.yaml --env-file infra/.env ps` then `docker compose -f infra/compose.yaml logs -f <service>` (`caddy`, `shell`, `forum`, `forum-redis`, `wiki`, `wiki-db`, `blog`, `blog-db`). |
 
 ---
 

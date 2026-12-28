@@ -34,7 +34,7 @@ mindmap
 1. **Single Repository Model**: The `stagea-stuff` repository is a unified monorepo containing all platform-specific code, environment contracts, orchestration definitions, and system documentation.
 2. **Submodule Integration**: Upstream applications (NodeBB forum, MediaWiki, Ghost blog, Saleor storefront) are tracked as Git submodules pinned to specific, deterministic SHA commits. They are not checked in as raw code, preserving clean upstream separation while ensuring the entire monorepo remains a single source of truth.
 3. **Continuous Deployment Mapping**: 
-   * A single codebase is built into identical container artifacts and deployed across multiple environments (local development, staging `*.stagea-stuff.dev`, and production `*.stagea-stuff.com`).
+   * A single codebase is built into identical container artifacts and deployed across multiple environments (local development, staging `*.stagea-stuff.dev`, and production `*.stageastuff.com`).
    * Parity is maintained because there is only one codebase, and no code branching is used to differentiate environments.
 
 ---

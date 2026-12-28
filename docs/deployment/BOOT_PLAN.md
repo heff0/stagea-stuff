@@ -14,7 +14,7 @@ Production does **not** build or run `forum/`, `wiki/`, `blog/`, or `shop/` from
 | :--- | :--- |
 | Git clone of this monorepo | Yes — `/opt/stagea` |
 | `git submodule update --init` | **No** — wastes disk and invites building upstream from source |
-| Official images in `infra/compose.yaml` | Yes — NodeBB, MediaWiki, Ghost (when slice 9 lands), etc. |
+| Official images in `infra/compose.yaml` | Yes — NodeBB, MediaWiki, Ghost, etc. |
 | Submodule working trees populated | Optional for debugging only; never bind-mount them into production Compose |
 
 If someone said “submodules are on the VPS,” treat that as: **the monorepo is cloned and Phase 1 Compose can pull images.** Skip submodule init.
@@ -42,13 +42,13 @@ If someone said “submodules are on the VPS,” treat that as: **the monorepo i
 
 | Surface | Host | Pre-traffic? |
 | :--- | :--- | :--- |
-| Shell Edge | `stagea-stuff.com` | Required |
-| Forum | `forum.stagea-stuff.com` | Required |
-| Wiki | `wiki.stagea-stuff.com` | Required |
-| Blog | `blog.stagea-stuff.com` | Required for “full community site” |
-| Shop | `shop.stagea-stuff.com` | **Out** of this boot (Phase 3 / Saleor) |
-| Auth | `auth.stagea-stuff.com` | **Out** (Keycloak after real users) |
-| Parts | `parts.stagea-stuff.com` | **Out** |
+| Shell Edge | `stageastuff.com` | Required |
+| Forum | `forum.stageastuff.com` | Required |
+| Wiki | `wiki.stageastuff.com` | Required |
+| Blog | `blog.stageastuff.com` | Required for “full community site” |
+| Shop | `shop.stageastuff.com` | **Out** of this boot (Phase 3 / Saleor) |
+| Auth | `auth.stageastuff.com` | **Out** (Keycloak after real users) |
+| Parts | `parts.stageastuff.com` | **Out** |
 
 Pre-traffic bar = Phase 1 + Phase 2 (blog) + backup restore drill green. Then invite users.
 
@@ -74,7 +74,7 @@ Checklist: [GO_LIVE.md §3](./GO_LIVE.md#3-initial-setup-one-time) / [slice 01](
 
 1. Optional first Caddy run against Let’s Encrypt **staging** CA, then switch to production ([GO_LIVE.md](./GO_LIVE.md)).
 2. `./infra/deploy.sh` (or escape hatch `docker compose -f infra/compose.yaml --env-file infra/.env up -d`).
-3. NodeBB wizard: Redis host `forum-redis`, password from `.env`, URL `https://forum.stagea-stuff.com`.
+3. NodeBB wizard: Redis host `forum-redis`, password from `.env`, URL `https://forum.stageastuff.com`.
 4. MediaWiki installer: DB host `wiki-db`; persist `LocalSettings.php` into `wiki_config` ([infra/README.md](../../infra/README.md)).
 5. Verify: apex `/healthz`, forum post, wiki edit; `deploy.sh` healthy summary.
 
@@ -88,7 +88,7 @@ Checklist: [GO_LIVE.md §3](./GO_LIVE.md#3-initial-setup-one-time) / [slice 01](
 
 1. DNS `blog` → VPS; wait for propagation.
 2. `./infra/deploy.sh` (or `--module` once blog is modularized).
-3. Visit `https://blog.stagea-stuff.com/ghost/`; create owner; put Content API key in `infra/.env` as `GHOST_CONTENT_API_KEY`.
+3. Visit `https://blog.stageastuff.com/ghost/`; create owner; put Content API key in `infra/.env` as `GHOST_CONTENT_API_KEY`.
 4. Confirm Shell home shows blog summaries; email working **or** explicitly disabled.
 
 **Exit:** apex + forum + wiki + blog all green.
@@ -121,11 +121,9 @@ Scripts are in-repo ([slice 07](./cards/slice_07_backup_loop.md)). Order matters
 
 ---
 
-## 4. What to do if blog is not in Compose yet
+## 4. Blog is in Compose
 
-You can still run Phases A–B and E on Phase 1 volumes, then re-run backup after slice 9 lands. Prefer: **implement slice 9 → deploy blog → backup → traffic**, so the first public snapshot includes the blog.
-
-Do not invite traffic on Phase 1 alone if the product promise includes a blog — finish Phase C first.
+Slice 9 landed: Ghost + MySQL are in `infra/compose.yaml`, with Caddy routing and backup coverage. Run Phase B and Phase C together before opening traffic so the first public backup snapshot includes the blog.
 
 ---
 

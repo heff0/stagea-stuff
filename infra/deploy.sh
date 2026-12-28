@@ -46,10 +46,10 @@ TARGET_SERVICES=("${SERVICES[@]}")
 
 public_url() {
   case "$1" in
-    shell) echo "https://stagea-stuff.com" ;;
-    forum) echo "https://forum.stagea-stuff.com" ;;
-    wiki) echo "https://wiki.stagea-stuff.com" ;;
-    blog) echo "https://blog.stagea-stuff.com" ;;
+    shell) echo "https://stageastuff.com" ;;
+    forum) echo "https://forum.stageastuff.com" ;;
+    wiki) echo "https://wiki.stageastuff.com" ;;
+    blog) echo "https://blog.stageastuff.com" ;;
     *) echo "—" ;;
   esac
 }

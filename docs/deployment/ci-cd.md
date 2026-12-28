@@ -26,12 +26,12 @@ Automatic deploy on push to `main` uses **dedicated paths only**. `infra/compose
 | `shell/**` (includes `shell/Dockerfile`) | `publish-shell` then `deploy-shell` | `SHELL_IMAGE=ghcr.io/heff0/stagea-shell:<sha> ./infra/deploy.sh --skip-git-pull --module shell` |
 | `infra/Caddyfile`, `infra/caddy/**` | `deploy-caddy` | `./infra/deploy.sh --skip-git-pull --module caddy` |
 | `infra/wiki/**` | `deploy-wiki` | `./infra/deploy.sh --skip-git-pull --module wiki` |
-| *(no dedicated forum path)* | — | Forum is **workflow_dispatch** `module=forum` only |
+| *(no dedicated forum/blog path)* | — | Forum is **workflow_dispatch** `module=forum` only; blog deploys on the host with `./infra/deploy.sh --module blog` |
 | `infra/compose.yaml` | `compose-changed` (notice) | Not deployed. Run `./infra/deploy.sh --skip-git-pull` on the host, or dispatch `module=all` / a single module |
 | `infra/deploy.sh` only | notice | Script is not a service; next module deploy picks it up after `git merge` |
 | `docs/**` and everything else | — | No deploy |
 
-`workflow_dispatch` inputs: `shell` | `forum` | `wiki` | `caddy` | `all`.
+`workflow_dispatch` inputs: `shell` | `forum` | `wiki` | `caddy` | `all` (blog deploys via host `./infra/deploy.sh --module blog`).
 
 `module=all` publishes `stagea-shell` (SHA + `main` tags) and runs a full `./infra/deploy.sh --skip-git-pull` on the VPS. That is the only CI path that reconciles the whole stack.
 
