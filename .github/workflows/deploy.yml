@@ -20,6 +20,7 @@ on:
           - shell
           - forum
           - wiki
+          - blog
           - caddy
           - all
 
@@ -39,6 +40,7 @@ jobs:
       caddy: ${{ steps.set.outputs.caddy }}
       wiki: ${{ steps.set.outputs.wiki }}
       forum: ${{ steps.set.outputs.forum }}
+      blog: ${{ steps.set.outputs.blog }}
       compose: ${{ steps.set.outputs.compose }}
       deploy_scripts: ${{ steps.set.outputs.deploy_scripts }}
       all: ${{ steps.set.outputs.all }}
@@ -80,6 +82,7 @@ jobs:
           echo "caddy=false" >> "$GITHUB_OUTPUT"
           echo "wiki=false" >> "$GITHUB_OUTPUT"
           echo "forum=false" >> "$GITHUB_OUTPUT"
+          echo "blog=false" >> "$GITHUB_OUTPUT"
           echo "compose=false" >> "$GITHUB_OUTPUT"
           echo "deploy_scripts=false" >> "$GITHUB_OUTPUT"
           echo "all=false" >> "$GITHUB_OUTPUT"
@@ -90,6 +93,7 @@ jobs:
               caddy) echo "caddy=true" >> "$GITHUB_OUTPUT" ;;
               wiki) echo "wiki=true" >> "$GITHUB_OUTPUT" ;;
               forum) echo "forum=true" >> "$GITHUB_OUTPUT" ;;
+              blog) echo "blog=true" >> "$GITHUB_OUTPUT" ;;
               all) echo "all=true" >> "$GITHUB_OUTPUT" ;;
             esac
             exit 0
@@ -98,11 +102,11 @@ jobs:
           # Push to main: auto-deploy only from dedicated paths.
           # compose.yaml never triggers a full-stack bounce (see compose-changed).
           # forum has no dedicated path — dispatch module=forum or module=all.
-          [ "${FILTER_SHELL:-false}" = "true" ] && echo "shell=true" >> "$GITHUB_OUTPUT"
-          [ "${FILTER_CADDY:-false}" = "true" ] && echo "caddy=true" >> "$GITHUB_OUTPUT"
-          [ "${FILTER_WIKI:-false}" = "true" ] && echo "wiki=true" >> "$GITHUB_OUTPUT"
-          [ "${FILTER_COMPOSE:-false}" = "true" ] && echo "compose=true" >> "$GITHUB_OUTPUT"
-          [ "${FILTER_DEPLOY:-false}" = "true" ] && echo "deploy_scripts=true" >> "$GITHUB_OUTPUT"
+          if [ "${FILTER_SHELL:-false}" = "true" ]; then echo "shell=true" >> "$GITHUB_OUTPUT"; fi
+          if [ "${FILTER_CADDY:-false}" = "true" ]; then echo "caddy=true" >> "$GITHUB_OUTPUT"; fi
+          if [ "${FILTER_WIKI:-false}" = "true" ]; then echo "wiki=true" >> "$GITHUB_OUTPUT"; fi
+          if [ "${FILTER_COMPOSE:-false}" = "true" ]; then echo "compose=true" >> "$GITHUB_OUTPUT"; fi
+          if [ "${FILTER_DEPLOY:-false}" = "true" ]; then echo "deploy_scripts=true" >> "$GITHUB_OUTPUT"; fi
 
   compose-changed:
     name: compose.yaml notice
@@ -116,13 +120,13 @@ jobs:
           echo "Automatic full-stack deploy is disabled so a shared YAML edit cannot restart forum/wiki/caddy."
           echo "To apply compose changes, run on the host:"
           echo "  ./infra/deploy.sh --skip-git-pull"
-          echo "or use workflow_dispatch with module=all (full stack) or module=shell|forum|wiki|caddy."
+          echo "or use workflow_dispatch with module=all (full stack) or module=shell|forum|wiki|blog|caddy."
           echo "Global keys (networks, x-logging) require a full ./infra/deploy.sh --skip-git-pull."
 
   deploy-scripts-changed:
     name: deploy.sh notice
     needs: [changes]
-    if: needs.changes.outputs.deploy_scripts == 'true' && needs.changes.outputs.shell != 'true' && needs.changes.outputs.caddy != 'true' && needs.changes.outputs.wiki != 'true' && needs.changes.outputs.forum != 'true' && needs.changes.outputs.all != 'true'
+    if: needs.changes.outputs.deploy_scripts == 'true' && needs.changes.outputs.shell != 'true' && needs.changes.outputs.caddy != 'true' && needs.changes.outputs.wiki != 'true' && needs.changes.outputs.forum != 'true' && needs.changes.outputs.blog != 'true' && needs.changes.outputs.all != 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Script-only change
@@ -368,6 +372,56 @@ jobs:
             git merge --ff-only origin/main
             export DEPLOY_HEALTH_TIMEOUT="${DEPLOY_HEALTH_TIMEOUT:-180}"
             ./infra/deploy.sh --skip-git-pull --module forum
+
+  deploy-blog:
+    name: Deploy blog
+    needs: [changes]
+    if: needs.changes.outputs.blog == 'true'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: stagea-vps-deploy
+      cancel-in-progress: false
+    steps:
+      - name: Decide whether to SSH
+        id: gate
+        env:
+          DEPLOY_ENABLED: ${{ vars.DEPLOY_ENABLED }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          if [ "${DEPLOY_ENABLED}" != "true" ]; then
+            echo "SSH skipped: repository variable DEPLOY_ENABLED is not 'true'."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "${DEPLOY_HOST}" ] || [ -z "${DEPLOY_USER}" ] || [ -z "${DEPLOY_SSH_KEY}" ]; then
+            echo "SSH skipped: DEPLOY_HOST, DEPLOY_USER, or DEPLOY_SSH_KEY is unset."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: SSH deploy blog only
+        if: steps.gate.outputs.skip != 'true'
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/stagea' }}
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          command_timeout: 15m
+          envs: DEPLOY_PATH
+          script: |
+            set -euo pipefail
+            cd "$DEPLOY_PATH"
+            git fetch origin
+            git checkout main
+            git merge --ff-only origin/main
+            export DEPLOY_HEALTH_TIMEOUT="${DEPLOY_HEALTH_TIMEOUT:-300}"
+            ./infra/deploy.sh --skip-git-pull --module blog
 
   deploy-all:
     name: Deploy full stack
