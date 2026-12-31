@@ -20,9 +20,9 @@ This document describes the target architecture for the Stagea community platfor
 | `forum.stageastuff.com` | NodeBB | `github.com/NodeBB/NodeBB` | `forum/` | Implemented (submodule, `master`, pinned to `ac8bad8`) |
 | `wiki.stageastuff.com` | MediaWiki | `github.com/wikimedia/mediawiki` | `wiki/` | Implemented (submodule, `master`, pinned to `a0a8c14`) |
 | `blog.stageastuff.com` | Ghost | `github.com/TryGhost/Ghost` | `blog/` | Implemented (submodule, `main`, pinned to `06b62ae2`) |
-| `shop.stageastuff.com` | Saleor Storefront "Paper" | `github.com/saleor/storefront` | `shop/` | Implemented (submodule, `main`, pinned to `be64a69`) |
-| `auth.stageastuff.com` | Keycloak | `github.com/keycloak/keycloak` | `auth/`, `services/auth/` | Planned (directory empty) |
-| `parts.stageastuff.com` | Directus parts catalogue | `github.com/directus/directus` | `parts/`, `services/parts-api/` | Planned (directory empty) |
+| `shop.stageastuff.com` | Saleor Storefront "Paper" | `github.com/saleor/storefront` | `shop/` | Implemented (submodule at the repo gitlink; Storefront `shop` service in production Compose, external Saleor GraphQL API, channel `stageastuff`) |
+| `auth.stageastuff.com` | Keycloak | `github.com/keycloak/keycloak` | `auth/`, `services/auth/` | Implemented (`services/auth/compose.yaml` local dev; production `auth` + `auth-db` in Compose; realm `stagea` imported from `services/auth/realm-stagea.json`; per-service OIDC login migration pending) |
+| `parts.stageastuff.com` | Directus parts catalogue | `github.com/directus/directus` | `parts/`, `services/parts-api/` | Implemented (`services/parts-api/compose.yaml` local dev; production `parts` + `parts-db` in Compose with `parts_uploads`/`parts_extensions`; collections/roles to be created in Directus admin) |
 
 ## 3. Identity Layer
 
@@ -72,8 +72,8 @@ stagea-stuff/
 
 Current vs target:
 
-- **Implemented today**: `shell/` (SSR engine, Federated Search, and SSO dashboard active), `forum/`, `wiki/`, `blog/`, `shop/`, `infra/` (production `compose.yaml`, Caddyfile, `deploy.sh`), `docs/` (including our dedicated [Shell Design Reference](./shell/)), `.cursor/skills/`, `skills-lock.json`, `.gitmodules`.
-- **Not yet scaffolded**: `apps/`, `packages/`, `turbo.json`, `pnpm-workspace.yaml`, root `package.json`. The placeholder directories `auth/`, `parts/`, and `services/` are currently empty.
+- **Implemented today**: `shell/` (SSR engine, Federated Search, and SSO dashboard active), `forum/`, `wiki/`, `blog/`, `shop/` (submodule Storefront), `auth/` + `parts/` placeholders pointing at `services/auth/` and `services/parts-api/`, `infra/` (production `compose.yaml`, Caddyfile, `deploy.sh`, coolploy override, `shop.Dockerfile`), `docs/` (including our dedicated [Shell Design Reference](./shell/)), `.cursor/skills/`, `skills-lock.json`, `.gitmodules`.
+- **Not yet scaffolded**: `apps/`, `packages/`, `turbo.json`, `pnpm-workspace.yaml`, root `package.json`.
 
 ## 5. Shell (Global Wrapper)
 
@@ -102,7 +102,7 @@ Considered and rejected:
 
 The target architecture above describes *what* runs. How it reaches `stageastuff.com` is specified separately in the **[Production Deployment Plan](./deployment/production_plan.md)**. The operator copy-paste runbook is **[GO_LIVE.md](./deployment/GO_LIVE.md)**.
 
-In brief: one Linux VPS, one `infra/compose.yaml`, and Caddy terminating TLS on ports `80`/`443` with every other container private to an internal Compose network. Only the Astro Shell is built from this repository — the **Submodules** run official upstream images in production. Go-live is phased (apex + forum + wiki, then blog, then shop and the Keycloak OIDC IdP), and after one-time host setup, production spin-up is a single command.
+In brief: one Linux VPS (or staging CT behind a Cloudflare Tunnel with `infra/compose.coolploy.yaml`), one `infra/compose.yaml`, and Caddy terminating TLS on ports `80`/`443` with every other container private to an internal Compose network. The Astro Shell and Saleor Storefront (`shop`, built from `infra/shop.Dockerfile`) are the only images built from this repository; forum, wiki, blog, Keycloak, Directus, and their databases run official upstream images. Go-live is phased (Phase 1 + blog, then Phase 3 identity/commerce/parts now in Compose), and after one-time host setup, production spin-up is a single command.
 
 Do not duplicate the deployment specification here; the plan is the source of truth for phases, host setup, the one-command contract, and backup/restore. Follow [GO_LIVE.md](./deployment/GO_LIVE.md) on the host.
 

@@ -18,12 +18,12 @@ plan or env placeholder mentions them.
 | Gap | Reality today |
 | :--- | :--- |
 | Backups | Slice 7 **in repo**. `infra/backup.sh` / `infra/restore.sh` + `infra/systemd/stagea-backup.timer`. Operator still must fill `RESTIC_*`, run `--init`, enable the timer, and complete a restore drill. |
-| GHCR / image supply chain | Slice 8 in repo. `deploy.yml` publishes `ghcr.io/heff0/stagea-shell` (`:<sha>` + `:main`). Compose uses `${SHELL_IMAGE}`; `build:` remains a host fallback. [ci-cd.md](./deployment/ci-cd.md). First merge still needs the GHCR package made public. |
+| GHCR / image supply chain | Slice 8 in repo. `deploy.yml` publishes `ghcr.io/heff0/stagea-shell` and `ghcr.io/heff0/stagea-shop` (`:<sha>` + `:main`). Compose uses `${SHELL_IMAGE}` / `${SHOP_IMAGE}`; `build:` remains a host fallback. [ci-cd.md](./deployment/ci-cd.md). First merge still needs both GHCR packages made public. |
 | Scaling after go-live | Decision record: [scaling_plan.md](./deployment/scaling_plan.md). Stay on Compose through 1,000 users unless RAM/disk inequalities fire. |
-| **Keycloak OIDC IdP** | `auth/` and `services/auth/` are empty. Phase 3 / slice 11. `AUTH_*` keys in `infra/.env.example` are placeholders so Compose can start — they do not start an IdP. |
-| **Directus Parts API** | `parts/` and `services/parts-api/` are empty. Phase 3. |
+| **Keycloak OIDC IdP** | Implemented in Compose (`auth` + `auth-db`, Keycloak 26.8.4, realm `stagea` imported from `services/auth/realm-stagea.json`). Remaining: per-service OIDC login migration (Shell, forum, wiki, blog, shop, parts) and client-secret vaulting. See [services/auth/README.md](../services/auth/README.md). |
+| **Directus Parts API** | Implemented in Compose (`parts` + `parts-db`, Directus 12.8.0). Remaining: create collections, roles, and API tokens in the Directus admin console. See [services/parts-api/README.md](../services/parts-api/README.md). |
 | Blog in production | Ghost 6.72 + MySQL 8.4 are in `infra/compose.yaml` (slice 9). First-run owner setup and Content API key are in [LAUNCH_GUIDE.md](./deployment/LAUNCH_GUIDE.md). |
-| Shop in production | Storefront is a local **Submodule** only. No Saleor backend in this repo. Phase 3 / slice 11. |
+| Shop in production | Implemented in Compose (`shop` storefront built from `shop/` via `infra/shop.Dockerfile`; external Saleor GraphQL at `shop.heff.industries`, channel `stageastuff`). No Saleor backend in this repo. Remaining: GHCR publish enabled/public + optional Saleor webhook wiring. |
 | Observability | Slice 10 not started. Phase 1 healthchecks exist; no uptime probe or disk alert. |
 | Independent Shell deploys | Implemented: `./infra/deploy.sh --module shell` and path-filtered `deploy.yml`. Default `./infra/deploy.sh` is still full-stack. [ci-cd.md](./deployment/ci-cd.md). |
 | Submodule SHAs in site-plan §2 | May lag gitlinks after Dependabot bumps. Trust `git submodule status`. |
@@ -32,10 +32,12 @@ plan or env placeholder mentions them.
 
 ---
 
-## Production request path (Phase 1)
+## Production request path (Phase 1 + Phase 3)
 
-Only Caddy binds host ports `80` and `443`. Redis and MariaDB have no public
-hostname. Image pins, named volumes, and later-phase rows:
+Only Caddy binds host ports `80` and `443` (on coolploy, Caddy is internal HTTP
+on `:5314` behind the Cloudflare Tunnel via `infra/compose.coolploy.yaml`). Redis,
+MariaDB, MySQL, PostgreSQL, Keycloak, Directus, and shop have no public IPs.
+Image pins, named volumes, and service map:
 [production_plan.md §3](./deployment/production_plan.md#3-service-map)
 (do not copy that table here).
 
@@ -47,8 +49,15 @@ flowchart LR
   Caddy -->|"forum."| Forum["NodeBB"]
   Caddy -->|"wiki."| Wiki["MediaWiki"]
   Caddy -->|"blog."| Blog["Ghost"]
+  Caddy -->|"shop."| Shop["Saleor Storefront"]
+  Caddy -->|"auth."| Auth["Keycloak"]
+  Caddy -->|"parts."| Parts["Directus"]
   Forum --> Redis["Redis internal"]
   Wiki --> MariaDB["MariaDB internal"]
+  Blog --> MySQL["MySQL internal"]
+  Auth --> AuthDB["PostgreSQL internal"]
+  Parts --> PartsDB["PostgreSQL internal"]
+  Shop --> Saleor["External Saleor GraphQL"]
 ```
 
 `www.stageastuff.com` and `app.stageastuff.com` are Caddy permanent redirects
@@ -65,6 +74,7 @@ Operator how: [GO_LIVE.md](./deployment/GO_LIVE.md). After initial setup:
 flowchart TB
   subgraph weBuild ["We build from this repo"]
     ShellSrc["shell/ — Astro Shell / Shell Edge"]
+    ShopSrc["shop/ + infra/shop.Dockerfile — Saleor Storefront"]
     InfraSrc["infra/ — compose.yaml, Caddyfile, deploy.sh"]
   end
 
@@ -74,26 +84,29 @@ flowchart TB
     MWImg["MediaWiki"]
     RedisImg["Redis"]
     MariaImg["MariaDB"]
+    GhostImg["Ghost + MySQL"]
+    KeycloakImg["Keycloak + PostgreSQL"]
+    DirectusImg["Directus + PostgreSQL"]
   end
 
   subgraph submodules ["Submodules — local development only"]
     ForumSrc["forum/ → NodeBB/NodeBB"]
     WikiSrc["wiki/ → wikimedia/mediawiki"]
     BlogSrc["blog/ → TryGhost/Ghost"]
-    ShopSrc["shop/ → saleor/storefront"]
+    StorefrontSrc["shop/ → saleor/storefront"]
   end
 
-  subgraph empty ["Empty placeholders"]
-    AuthDir["auth/ — Keycloak OIDC IdP"]
-    PartsDir["parts/ — Directus Parts API"]
-    Pkgs["packages/"]
-    Svcs["services/"]
+  subgraph serviceDirs ["Service glue — in repo"]
+    AuthDir["services/auth/ — Keycloak realm + dev Compose"]
+    PartsDir["services/parts-api/ — Directus dev Compose"]
   end
 ```
 
-Production **does not** clone **Submodules**. `forum/` and `wiki/` on the VPS
-stay unpopulated; Compose pulls `ghcr.io/nodebb/nodebb` and `mediawiki`.
-`shop/` follows the same rule once that phase lands.
+Production **does not** clone **Submodules**. `forum/`, `wiki/`, and `blog/`
+on the VPS stay unpopulated; Compose pulls official images. `shop` is built
+from the pinned submodule revision with `infra/shop.Dockerfile` (the upstream
+Dockerfile plus the Next.js partialPrefetching workaround) in CI, and published
+as `ghcr.io/heff0/stagea-shop`; production pulls that image.
 
 Local development **does** clone **Submodules**. Install index:
 [install-guides.md](./install-guides.md).
@@ -123,24 +136,32 @@ is SSOT.
 
 Short status:
 
-* **Live in Phase 1 Compose:** apex **Astro Shell**, `forum.` NodeBB + Redis,
-  `wiki.` MediaWiki + MariaDB, Caddy TLS, `www`/`app` redirects.
-* **In the repo, not in production Compose:** Saleor storefront (`shop/`, Phase 3)
-  (`shop/`) — local **Submodules** only.
-* **Planned, directories empty:** **Keycloak OIDC IdP**, **Directus Parts API**.
-* **Phased later:** observability (slice 10), identity and
-  commerce (slice 11). Ordered list: [production_plan.md §7](./deployment/production_plan.md#7-vertical-slices).
+* **Live in production Compose:** apex **Astro Shell**, `forum.` NodeBB + Redis,
+  `wiki.` MediaWiki + MariaDB, `blog.` Ghost + MySQL, `shop.` Saleor Storefront
+  (external Saleor API), `auth.` Keycloak + PostgreSQL, `parts.` Directus +
+  PostgreSQL, Caddy TLS, `www`/`app` redirects.
+* **First-run human steps still pending:** forum/wiki/blog installers, Keycloak
+  users/groups/secret retrieval, Directus collections/roles, Ghost Content API key.
+* **Phased later:** observability (slice 10); per-service OIDC login migration
+  and Saleor webhook wiring (slice 11 follow-ups). Ordered list:
+  [production_plan.md §7](./deployment/production_plan.md#7-vertical-slices).
 
 ---
 
 ## Identity
 
-Single sign-on is **deferred**. The **Keycloak OIDC IdP** is the chosen provider
-([site-plan.md §3](./site-plan.md#3-identity-layer)) and is **not running**.
-No realm, no clients, no federation.
+The **Keycloak OIDC IdP** ([site-plan.md §3](./site-plan.md#3-identity-layer))
+is deployed as `auth` + `auth-db` at `https://auth.stageastuff.com`. Realm
+`stagea` and its six clients (`shell-client`, `forum-client`, `wiki-client`,
+`blog-client`, `shop-client`, `parts-client`), groups, and client roles are
+imported from [services/auth/realm-stagea.json](../services/auth/realm-stagea.json)
+on first boot. The bootstrap admin comes from `AUTH_ADMIN_USERNAME` /
+`AUTH_ADMIN_PASSWORD` (master realm).
 
-Phase 1 services use their own first-run admin wizards (NodeBB, MediaWiki).
-Do not point operators at `auth.stageastuff.com` as if it exists.
+Per-service OIDC login integration (Shell edge session exchange, NodeBB,
+MediaWiki, Ghost, storefront, Directus) is still being migrated one service at
+a time; until then services can keep their local first-run admin wizards while
+Keycloak is ready for SSO.
 
 ---
 
@@ -150,7 +171,7 @@ Do not point operators at `auth.stageastuff.com` as if it exists.
 | :--- | :--- |
 | Production secrets | `infra/.env` on the host (`chmod 600`, gitignored). Inventory: `infra/.env.example`. Copy from a password manager; never commit. |
 | TLS | Caddy obtains Let's Encrypt certs. Material persists in the `caddy_data` named volume. Do not delete that volume. |
-| Application state | Compose named volumes (`forum_data`, `forum_uploads`, `forum_redis_data`, `wiki_images`, `wiki_config`, `wiki_db_data`, `caddy_config`). Full list and backup *intent*: [production_plan.md §3](./deployment/production_plan.md#3-service-map) and [§8](./deployment/production_plan.md#8-backup-and-restore-minimum). |
+| Application state | Compose named volumes (`forum_data`, `forum_uploads`, `forum_redis_data`, `wiki_images`, `wiki_config`, `wiki_db_data`, `blog_content`, `blog_db_data`, `auth_db_data`, `parts_db_data`, `parts_uploads`, `parts_extensions`, `caddy_data`, `caddy_config`). Full list and backup *intent*: [production_plan.md §3](./deployment/production_plan.md#3-service-map) and [§8](./deployment/production_plan.md#8-backup-and-restore-minimum). |
 | Wiki `LocalSettings.php` | Not in git. Persisted in `wiki_config` via [GO_LIVE.md §5.2](./deployment/GO_LIVE.md#52-mediawiki). |
 
 Never `docker compose down -v` — `-v` deletes those volumes.

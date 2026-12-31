@@ -147,81 +147,110 @@ The Saleor storefront is a Next.js web client that queries a Saleor GraphQL API.
 
 ---
 
-## 5. Keycloak SSO (`services/auth/` - Planned)
+## 5. Keycloak SSO (`services/auth/`)
 
-Keycloak is our OIDC single sign-on provider. It runs as a Java/Quarkus container backed by PostgreSQL.
+Keycloak is the OIDC IdP, running as `auth` + `auth-db` in
+`infra/compose.yaml` at `https://auth.stageastuff.com` (official
+`quay.io/keycloak/keycloak:26.8.4`, PostgreSQL `16.16-alpine`). No host ports
+are published in production; the local dev stack lives in
+`services/auth/compose.yaml` and exposes admin console on
+`http://localhost:18080/admin/`.
 
-### Initial Setup Steps
-1. **Scaffold Directory & Compose**:
-   Create the directory and Compose file:
-   ```bash
-   mkdir -p services/auth
-   ```
-2. **Run Keycloak Container**:
-   Configure database bindings and administrative credentials:
-   ```yaml
-   # services/auth/compose.yaml
-   services:
-     postgres:
-       image: postgres:16-alpine
-       environment:
-         POSTGRES_DB: keycloak
-         POSTGRES_USER: keycloak
-         POSTGRES_PASSWORD: password
-     keycloak:
-       image: quay.io/keycloak/keycloak:24.0
-       command: start-dev
-       environment:
-         KC_DB: postgres
-         KC_DB_URL: jdbc:postgresql://postgres/keycloak
-         KC_DB_USERNAME: keycloak
-         KC_DB_PASSWORD: password
-         KEYCLOAK_ADMIN: admin
-         KEYCLOAK_ADMIN_PASSWORD: admin
-       ports:
-         - "18080:8080"
-   ```
+### Local development
+
+```bash
+docker compose -f services/auth/compose.yaml up -d
+curl -fsS http://localhost:18080/realms/stagea/.well-known/openid-configuration
+```
+
+Local defaults (dev-only): admin `admin` / `stagea-dev-only`, Postgres
+`keycloak` user in the `auth_db_data` volume. Teardown:
+`docker compose -f services/auth/compose.yaml down -v`.
+
+### Production first boot
+
+1. Fill `AUTH_DB_NAME`, `AUTH_DB_USER`, `AUTH_DB_PASSWORD`,
+   `AUTH_ADMIN_USERNAME`, and `AUTH_ADMIN_PASSWORD` in `infra/.env`
+   (all required; unique password).
+2. `./infra/deploy.sh --skip-git-pull --module auth` (or a full deploy).
+   `auth` waits for `auth-db` healthy, runs `start --import-realm`, and imports
+   `services/auth/realm-stagea.json` on first boot (`IGNORE_EXISTING` on later
+   boots). It creates realm `stagea`, clients
+   `shell-client`,`forum-client`,`wiki-client`,`blog-client`,`shop-client`,
+   `parts-client`, per-client roles, groups, and a `groups` token mapper.
+   `shell-client` is a public PKCE client; the other clients are confidential
+   with Keycloak-generated secrets (retrieve them in the admin console →
+   Clients → client → Credentials and store them in the vault).
+3. Open `https://auth.stageastuff.com/admin/` (`AUTH_ADMIN_*`, master
+   realm), create realm users and group memberships for `stagea`, and complete
+   per-service OIDC login migration one service at a time.
+4. Verify:
+   `curl -fsS https://auth.stageastuff.com/realms/stagea/.well-known/openid-configuration`
+   advertises issuer `https://auth.stageastuff.com/realms/stagea`.
+
+Realm changes after first boot belong in the admin console / realm export; the
+JSON file is the bootstrap seed.
 
 ### Troubleshooting & Setup Gaps
 * **Error: `Database connection timeouts on boot`**
-  * *Cause*: The Keycloak container booted faster than the PostgreSQL database was ready to accept network calls.
-  * *Fix*: Add health checks to your database service and use `depends_on` with `condition: service_healthy` on Keycloak.
+  * *Cause*: The Keycloak container booted faster than PostgreSQL was ready.
+  * *Fix*: `auth` already uses `depends_on: auth-db: condition: service_healthy`; check `docker compose logs auth-db` and keep the provided PostgreSQL healthcheck.
+* **Error: admin login rejected after redeploy**
+  * *Cause*: `AUTH_ADMIN_*` only bootstraps the master-realm admin on first run; changing env later does not reset an existing admin.
+  * *Fix*: sign in with the original credentials or reset the admin user in Keycloak/DB, then update `infra/.env` to match.
+* **Health endpoint**: the UBI-minimal Keycloak image has no curl/wget; Compose probes `http://127.0.0.1:9000/health/ready` with bash `/dev/tcp` (`KC_HEALTH_ENABLED=true`).
 
 ---
 
-## 6. Directus Parts API (`services/parts-api/` - Planned)
+## 6. Directus Parts API (`services/parts-api/`)
 
-Directus provides our instant parts catalog API and admin back-office, backed by a Postgres database.
+Directus provides the parts catalog API and admin back-office, running as
+`parts` + `parts-db` in `infra/compose.yaml` at
+`https://parts.stageastuff.com` (official `directus/directus:12.8.0`,
+PostgreSQL `16.16-alpine`). No host ports in production; the local dev stack
+in `services/parts-api/compose.yaml` exposes `http://localhost:8055`.
 
-### Initial Setup Steps
-1. **Scaffold Directory**:
-   ```bash
-   mkdir -p services/parts-api
-   ```
-2. **Execute Compose Stack**:
-   Launch Directus node on host port `8055`:
-   ```yaml
-   # services/parts-api/compose.yaml
-   services:
-     directus:
-       image: directus/directus:10.10
-       ports:
-         - "8055:8055"
-       environment:
-         KEY: "stagea-secret-key"
-         SECRET: "stagea-secret"
-         DB_CLIENT: "pg"
-         DB_HOST: "postgres"
-         DB_PORT: "5432"
-         DB_DATABASE: "directus"
-         DB_USER: "directus"
-         DB_PASSWORD: "password"
-   ```
+### Local development
+
+```bash
+docker compose -f services/parts-api/compose.yaml up -d
+curl -fsS http://localhost:8055/server/ping     # -> pong
+```
+
+Admin console: `http://localhost:8055/admin/` (dev defaults:
+`admin@stageastuff.com` / `stagea-dev-only`). Teardown:
+`docker compose -f services/parts-api/compose.yaml down -v`.
+
+### Production first boot
+
+1. Fill `PARTS_DB_NAME`, `PARTS_DB_USER`, `PARTS_DB_PASSWORD`,
+   `PARTS_KEY`, `PARTS_SECRET`, `PARTS_ADMIN_EMAIL`, and
+   `PARTS_ADMIN_PASSWORD` in `infra/.env`. `PARTS_KEY` and `PARTS_SECRET`
+   must be long, stable random values (session/field encryption).
+2. `./infra/deploy.sh --skip-git-pull --module parts` (or a full deploy).
+   Directus creates its system schema on first boot and bootstraps the admin
+   user from `PARTS_ADMIN_EMAIL` / `PARTS_ADMIN_PASSWORD`.
+3. Sign in at `https://parts.stageastuff.com/admin/`, then create the parts
+   collections, roles, and API tokens the Shell/catalog will use.
+4. Verify `curl -fsS https://parts.stageastuff.com/server/ping` returns `pong`.
+
+Uploads persist in the `parts_uploads` named volume and extensions in
+`parts_extensions`; the schema lives in `parts_db_data`. `infra/backup.sh`
+adds `parts-postgres.sql` plus those volumes; `infra/restore.sh` imports the
+dump into a throwaway project.
 
 ### Troubleshooting & Setup Gaps
-* **Error: `API file upload errors (Disk write permissions)`**
-  * *Cause*: The Directus container runs under an unprivileged user that lacks write rights to bind-mounted file upload directories on your host.
-  * *Fix*: Grant read/write rights to `/uploads` folder on the host: `chmod -R 777 services/parts-api/uploads`.
+* **Health endpoint**: Directus 12 returns `403` on `/server/health` without
+  auth on this setup; Compose healthchecks `/server/ping` (returns `pong`)
+  instead. Use `/server/info` for project metadata.
+* **API file upload errors (Disk write permissions)**
+  * *Cause*: Directus runs as an unprivileged user; a bind-mounted uploads
+  directory without write access fails.
+  * *Fix*: production uses the named volume `parts_uploads` (no host chmod
+  needed). If you switch to a bind mount, grant write access to
+  `services/parts-api/uploads` (for example `chmod -R 777`).
+* **Admin password reset**: `PARTS_ADMIN_PASSWORD` bootstraps only the first
+  admin; change/reset passwords in the Directus admin console afterwards.
 
 ---
 

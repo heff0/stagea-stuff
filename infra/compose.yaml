@@ -1,9 +1,10 @@
-# Production Compose for stageastuff.com (Phase 1 + blog).
+# Production Compose for stageastuff.com (Phase 1 + blog + Phase 3 services).
 # Invoke from the repository root:
 #   docker compose -f infra/compose.yaml --env-file infra/.env up -d
 # Only Caddy publishes host ports (80/443). Everything else is internal.
-# Do not add Saleor, Keycloak, or Directus here — see
-# docs/deployment/scaling_plan.md (feature-growth RAM) and slice 11.
+# Saleor itself is an external backend (SALEOR API); `shop` is the storefront.
+# Keycloak and Directus run here as `auth`/`auth-db` and `parts`/`parts-db`,
+# per docs/deployment/cards/slice_11_identity_and_commerce.md.
 
 name: stagea
 
@@ -67,6 +68,7 @@ services:
       WIKI_URL: ${WIKI_URL}
       BLOG_URL: ${BLOG_URL}
       SHOP_URL: ${SHOP_URL}
+      PARTS_API_URL: ${PARTS_API_URL:-}
       AUTH_ISSUER_URL: ${AUTH_ISSUER_URL}
       AUTH_CLIENT_ID: ${AUTH_CLIENT_ID}
       AUTH_CLIENT_SECRET: ${AUTH_CLIENT_SECRET}
@@ -251,6 +253,169 @@ services:
       start_period: 60s
     logging: *default-logging
 
+  shop:
+    # Saleor Storefront (Next.js standalone). Image published to GHCR by the
+    # publish-shop job in .github/workflows/deploy.yml; build: fallback mirrors
+    # shell (requires the shop/ submodule working tree on the build host).
+    # Saleor backend is external — this service only talks to it over HTTPS.
+    build:
+      context: ../shop
+      # Repo copy of shop/Dockerfile with the vercel/next.js#100621
+      # partialPrefetching workaround (see infra/shop.Dockerfile).
+      dockerfile: ../infra/shop.Dockerfile
+      args:
+        NEXT_PUBLIC_SALEOR_API_URL: ${NEXT_PUBLIC_SALEOR_API_URL}
+        NEXT_PUBLIC_STOREFRONT_URL: ${NEXT_PUBLIC_STOREFRONT_URL}
+        NEXT_PUBLIC_DEFAULT_CHANNEL: ${NEXT_PUBLIC_DEFAULT_CHANNEL}
+    image: ${SHOP_IMAGE:-ghcr.io/heff0/stagea-shop:main}
+    restart: unless-stopped
+    expose: ["3000"]
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: "3000"
+      NEXT_PUBLIC_SALEOR_API_URL: ${NEXT_PUBLIC_SALEOR_API_URL}
+      NEXT_PUBLIC_STOREFRONT_URL: ${NEXT_PUBLIC_STOREFRONT_URL}
+      NEXT_PUBLIC_DEFAULT_CHANNEL: ${NEXT_PUBLIC_DEFAULT_CHANNEL}
+      REVALIDATE_SECRET: ${SHOP_REVALIDATE_SECRET}
+      ORDER_VIEW_SECRET: ${SHOP_ORDER_VIEW_SECRET}
+    env_file:
+      - path: .env
+        required: false
+    networks: [stagea-net]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/',{redirect:'manual'}).then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    logging: *default-logging
+
+  auth-db:
+    image: postgres:16.16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${AUTH_DB_NAME}
+      POSTGRES_USER: ${AUTH_DB_USER}
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD}
+    expose: ["5432"]
+    volumes:
+      - auth_db_data:/var/lib/postgresql/data
+    networks: [stagea-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${AUTH_DB_USER} -d ${AUTH_DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging: *default-logging
+
+  auth:
+    # Keycloak OIDC identity provider. Realm `stagea` is imported on first boot
+    # from ../services/auth/realm-stagea.json; hostname is set for Caddy/TLS.
+    image: quay.io/keycloak/keycloak:26.8.4
+    restart: unless-stopped
+    depends_on:
+      auth-db:
+        condition: service_healthy
+    command: ["start", "--import-realm"]
+    expose: ["8080", "9000"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://auth-db:5432/${AUTH_DB_NAME}
+      KC_DB_USERNAME: ${AUTH_DB_USER}
+      KC_DB_PASSWORD: ${AUTH_DB_PASSWORD}
+      KC_HOSTNAME: https://auth.stageastuff.com
+      KC_HOSTNAME_STRICT: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${AUTH_ADMIN_USERNAME}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${AUTH_ADMIN_PASSWORD}
+      JAVA_OPTS_APPEND: "-Xms128m -Xmx512m"
+    volumes:
+      - ../services/auth/realm-stagea.json:/opt/keycloak/data/import/realm-stagea.json:ro
+    networks: [stagea-net]
+    healthcheck:
+      # Keycloak's ubi-minimal image has bash but no curl/wget; probe the
+      # management health endpoint with bash /dev/tcp.
+      test:
+        [
+          "CMD-SHELL",
+          "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9000 && printf \"GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n\" >&3 && grep -q \"200 OK\" <&3'",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 45s
+    logging: *default-logging
+
+  parts-db:
+    image: postgres:16.16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${PARTS_DB_NAME}
+      POSTGRES_USER: ${PARTS_DB_USER}
+      POSTGRES_PASSWORD: ${PARTS_DB_PASSWORD}
+    expose: ["5432"]
+    volumes:
+      - parts_db_data:/var/lib/postgresql/data
+    networks: [stagea-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PARTS_DB_USER} -d ${PARTS_DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging: *default-logging
+
+  parts:
+    # Directus Parts API. Collections/roles are created after first boot via
+    # the admin account (ADMIN_EMAIL/ADMIN_PASSWORD). Uploads persist in a volume.
+    image: directus/directus:12.8.0
+    restart: unless-stopped
+    depends_on:
+      parts-db:
+        condition: service_healthy
+    expose: ["8055"]
+    environment:
+      KEY: ${PARTS_KEY}
+      SECRET: ${PARTS_SECRET}
+      ADMIN_EMAIL: ${PARTS_ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${PARTS_ADMIN_PASSWORD}
+      PUBLIC_URL: https://parts.stageastuff.com
+      DB_CLIENT: pg
+      DB_HOST: parts-db
+      DB_PORT: "5432"
+      DB_DATABASE: ${PARTS_DB_NAME}
+      DB_USER: ${PARTS_DB_USER}
+      DB_PASSWORD: ${PARTS_DB_PASSWORD}
+      STORAGE_LOCAL_ROOT: /directus/uploads
+      WEBSOCKETS_ENABLED: "true"
+    volumes:
+      - parts_uploads:/directus/uploads
+      - parts_extensions:/directus/extensions
+    networks: [stagea-net]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8055/server/ping').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    logging: *default-logging
+
 volumes:
   caddy_data:
   caddy_config:
@@ -262,3 +427,7 @@ volumes:
   wiki_db_data:
   blog_content:
   blog_db_data:
+  auth_db_data:
+  parts_db_data:
+  parts_uploads:
+  parts_extensions:

@@ -4,14 +4,14 @@ This plan verifies that each submoduled application in this monorepo is present,
 
 ## 1. Scope and Ordering
 
-Run the tests in this order — later apps may depend on shared datastores or on Keycloak once `auth/` is implemented:
+Run the tests in this order — later apps may depend on shared datastores or on the running Keycloak realm:
 
 1. `forum/` (NodeBB)
 2. `wiki/` (MediaWiki)
 3. `blog/` (Ghost)
 4. `shop/` (Saleor storefront)
-5. `auth/` — **skip**, directory is currently empty
-6. `parts/` — **skip**, directory is currently empty
+5. `auth/` (Keycloak dev stack in `services/auth/`)
+6. `parts/` (Directus dev stack in `services/parts-api/`)
 
 Each test below lists the exact commands to run and the observable result that counts as a pass.
 
@@ -79,7 +79,7 @@ Each test below lists the exact commands to run and the observable result that c
 
 ### 2.4 Shop — Saleor Storefront (`shop/`)
 
-- **Upstream:** `github.com/saleor/storefront` at commit `be64a695` (tracked by this repo's `.gitmodules`).
+- **Upstream:** `github.com/saleor/storefront` at commit `f3c758aa` (tracked by this repo's `.gitmodules`).
 - **Presence check:** `git submodule status shop` prints a commit SHA with no leading `-`. If it has a `-`, run `git submodule update --init --recursive`.
 - **Saleor backend prerequisite.** `shop/` is a storefront only — it needs a live Saleor GraphQL endpoint to talk to. Two options:
   1. **Local Saleor platform** via the upstream `saleor/saleor-platform` compose stack. Endpoint: `http://localhost:8000/graphql/`. Spin one up with `git clone https://github.com/saleor/saleor-platform.git && cd saleor-platform && docker compose up -d`. Confirm with `curl -X POST http://localhost:8000/graphql/ -H 'Content-Type: application/json' -d '{"query":"{ shop { name } }"}'`.
@@ -94,28 +94,32 @@ Each test below lists the exact commands to run and the observable result that c
 - **Install:** `cd shop && pnpm install --frozen-lockfile`. The `predev`/`prebuild` hooks then run `pnpm run generate:all`, which fetches the Saleor GraphQL schema from `NEXT_PUBLIC_SALEOR_API_URL` and generates TypeScript types under `src/gql/` and `src/checkout/graphql/generated/`. Codegen failures here mean the Saleor URL is wrong or the backend is unreachable.
 - **Start:** `pnpm dev`. Next.js binds `http://localhost:3000` (or falls back to 3001 if 3000 is in use). The root path 307-redirects to `/<NEXT_PUBLIC_DEFAULT_CHANNEL>`.
 - **Pass criteria:**
-  - `curl -fsSL http://localhost:3000/` returns HTTP 200 with `<title>ACME Storefront, powered by Saleor &amp; Next.js | Saleor Store</title>`.
+  - `curl -fsSL http://localhost:3000/` completes with HTTP 200 and the storefront HTML (response closes; it must not hang open). The `<title>` comes from Saleor metadata (production currently shows `Saleor Store | Saleor Store`).
   - `curl -fsS http://localhost:3000/default-channel/products` returns HTTP 200 and the product listing.
   - The dev-server log shows `POST http://localhost:8000/graphql/ 200` requests on each page load — confirms the storefront is actually pulling from the configured Saleor backend, not a stale cache.
 - **Teardown:** stop the dev server (`pkill -f 'next dev'` or `Ctrl-C`).
 
 ### 2.5 Auth — Keycloak (`auth/`)
 
-Currently skipped: `auth/` is an empty directory. When scaffolded, the expected test will be:
+Implemented as `auth` + `auth-db` in `infra/compose.yaml` (realm seed `services/auth/realm-stagea.json`), with a local dev stack in `services/auth/compose.yaml` (port `18080`).
 
 - `docker compose -f services/auth/compose.yaml up -d`
-- `curl -fsS http://localhost:8081/realms/stagea/.well-known/openid-configuration` returns a valid JSON document advertising the `stagea` realm.
+- `curl -fsS http://localhost:18080/realms/stagea/.well-known/openid-configuration` returns valid JSON advertising issuer `http://localhost:18080/realms/stagea`.
+- `curl -fsSI http://localhost:18080/admin/` redirects to the admin login and serves the console.
+- Teardown: `docker compose -f services/auth/compose.yaml down -v`.
 
 ### 2.6 Parts — Directus (`parts/`)
 
-Currently skipped: `parts/` is an empty directory. When scaffolded, the expected test will be:
+Implemented as `parts` + `parts-db` in `infra/compose.yaml`, with a local dev stack in `services/parts-api/compose.yaml` (port `8055`).
 
 - `docker compose -f services/parts-api/compose.yaml up -d`
-- `curl -fsS http://localhost:8055/server/health | jq -r .status` returns `"ok"`.
+- `curl -fsS http://localhost:8055/server/ping` returns `pong`; `curl -fsS http://localhost:8055/server/info` returns the project metadata. Do not use `/server/health` for the readiness check here — Directus 12 returns `403 FORBIDDEN` for it from inside the container.
+- `curl -fsSI http://localhost:8055/admin/` serves the admin console.
+- Teardown: `docker compose -f services/parts-api/compose.yaml down -v`.
 
 ## 3. Running Everything in Parallel
 
-All four submodule services plus the upstream `saleor-platform` stack can run concurrently on a single host once `infra/blog.override.yaml` is in effect. Verified port allocation when every stack is up:
+All submodule dev services, the local Keycloak/Directus stacks, and the upstream `saleor-platform` stack can run concurrently on a single host once `infra/blog.override.yaml` and the `services/*/compose.yaml` stacks are up. Verified port allocation when every stack is up:
 
 | Host port | Owner | Service |
 | --- | --- | --- |
@@ -130,6 +134,8 @@ All four submodule services plus the upstream `saleor-platform` stack can run co
 | `9000` | `saleor-platform-dashboard-1` | Saleor admin dashboard |
 | `11025` | `ghost-dev-mailpit` | Ghost mailpit SMTP (shifted from `1025` by override) |
 | `16686` | `saleor-platform-jaeger-1` | Saleor Jaeger tracing UI |
+| `18080` | `services/auth` Keycloak | Keycloak OIDC IdP dev (`services/auth/compose.yaml`) |
+| `8055` | `services/parts-api` Directus | Directus Parts API dev (`services/parts-api/compose.yaml`) |
 | `18025` | `ghost-dev-mailpit` | Ghost mailpit web UI (shifted from `8025` by override) |
 | `18026` | `ghost-dev-mailpit` | Ghost mailpit web UI alt (shifted from `8026` by override) |
 | `27017` | `forum-mongo-1` | NodeBB Mongo |

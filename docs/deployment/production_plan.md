@@ -64,11 +64,11 @@ Everything in that list is idempotent. Running it against an already-healthy sta
 
 ## 3. Service Map
 
-Phase 1 is the go-live target. Phase 2 and Phase 3 are additive — they add services to the same Compose file and the same Caddyfile without restructuring anything.
+Phase 1 is the original go-live target. Phase 2 (blog) and Phase 3 (shop/auth/parts) are additive — they are now wired into the same Compose file and Caddyfile without restructuring anything.
 
 | Public host | Service | Production image source | Build from this repo? | Phase | Named volumes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `stageastuff.com` (apex) | Astro Shell | `shell/Dockerfile` in this repo | **Yes** — the only one | 1 | none (stateless) |
+| `stageastuff.com` (apex) | Astro Shell | `shell/Dockerfile` in this repo | **Yes** | 1 | none (stateless) |
 | `www.stageastuff.com` | redirect → apex | Caddy | n/a | 1 | none |
 | `forum.stageastuff.com` | NodeBB | official `nodebb/docker` image | No | 1 | `forum_data`, `forum_uploads` |
 | *(internal)* | NodeBB Redis | official `redis` image | No | 1 | `forum_redis_data` |
@@ -77,15 +77,17 @@ Phase 1 is the go-live target. Phase 2 and Phase 3 are additive — they add ser
 | *(edge)* | Caddy | official `caddy` image | No | 1 | `caddy_data`, `caddy_config` |
 | `blog.stageastuff.com` | Ghost | official `ghost` image | No | 2 | `blog_content` |
 | *(internal)* | Ghost MySQL | official `mysql` image | No | 2 | `blog_db_data` |
-| `shop.stageastuff.com` | Saleor Storefront | storefront image + external Saleor GraphQL API | No | 3 | none (state lives in Saleor) |
-| `auth.stageastuff.com` | Keycloak OIDC IdP | official `keycloak` image | No | 3 | `auth_db_data` |
-| `parts.stageastuff.com` | Directus Parts API | official `directus` image | No | 3 | `parts_db_data`, `parts_uploads` |
+| `shop.stageastuff.com` | Saleor Storefront | `shop/` + `infra/shop.Dockerfile` + external Saleor GraphQL API | Yes (upstream Dockerfile + Next partialPrefetching workaround) | 3 | none (state lives in Saleor) |
+| `auth.stageastuff.com` | Keycloak OIDC IdP | official `keycloak` image (26.8.4) | No | 3 | `auth_db_data` |
+| *(internal)* | Keycloak PostgreSQL | official `postgres` image (16.16-alpine) | No | 3 | `auth_db_data` |
+| `parts.stageastuff.com` | Directus Parts API | official `directus` image (12.8.0) | No | 3 | `parts_db_data`, `parts_uploads`, `parts_extensions` |
+| *(internal)* | Directus PostgreSQL | official `postgres` image (16.16-alpine) | No | 3 | `parts_db_data` |
 
 The canonical subdomain-to-service mapping and each service's repository status live in the [Platform Master Site-Plan](../site-plan.md#2-subdomain-map). This table adds only the deployment-specific columns: image provenance, phase, and persistent state.
 
 ### The Submodules are not built in production
 
-`forum/`, `wiki/`, `blog/`, and `shop/` are **Submodules** pinned to upstream source. Their presence in the repository is for reading upstream code, tracking pinned revisions, and local development. Production runs the *official published images* for those projects. Only the Astro Shell — code we actually wrote — is built from this repository. This keeps deploys fast, keeps us on upstream security patches, and means a submodule pointer bump never breaks production.
+`forum/`, `wiki/`, `blog/`, and `shop/` are **Submodules** pinned to upstream source. Forum, wiki, and blog run the *official published images*. The Astro Shell and Saleor Storefront are the two images built from this repository: `shop` is built in CI from the pinned `shop/` gitlink with `infra/shop.Dockerfile` (the upstream Dockerfile plus the vercel/next.js#100621 `partialPrefetching` workaround) and published as `ghcr.io/heff0/stagea-shop`. Production hosts do not need the `shop/` checkout when pulling that image; `deploy-coolploy.sh` only builds `shell`.
 
 ### Open question: apex vs `app.` for the Astro Shell
 
@@ -107,20 +109,31 @@ graph LR
         Shell[Astro Shell :4321]
         Forum[NodeBB :4567]
         Wiki[MediaWiki :80]
-        Blog[Ghost :2368 - Phase 2]
+        Blog[Ghost :2368]
+        Shop[Saleor Storefront :3000]
+        Auth[Keycloak :8080]
+        Parts[Directus :8055]
         Redis[(Redis :6379)]
         Maria[(MariaDB :3306)]
-        MySQL[(MySQL :3306 - Phase 2)]
+        MySQL[(MySQL :3306)]
+        AuthDB[(PostgreSQL :5432)]
+        PartsDB[(PostgreSQL :5432)]
     end
 
     Caddy -->|stageastuff.com| Shell
     Caddy -->|forum.stageastuff.com| Forum
     Caddy -->|wiki.stageastuff.com| Wiki
     Caddy -->|blog.stageastuff.com| Blog
+    Caddy -->|shop.stageastuff.com| Shop
+    Caddy -->|auth.stageastuff.com| Auth
+    Caddy -->|parts.stageastuff.com| Parts
 
     Forum --> Redis
     Wiki --> Maria
     Blog --> MySQL
+    Auth --> AuthDB
+    Parts --> PartsDB
+    Shop -->|HTTPS| SaleorAPI[External Saleor GraphQL API]
 ```
 
 Rules this diagram encodes:
@@ -144,7 +157,8 @@ Create records at the registrar or DNS provider, pointing at the VPS public IP. 
 * [ ] `A` record: `www` → `<VPS_IPV4>`
 * [ ] `A` record: `forum` → `<VPS_IPV4>`
 * [ ] `A` record: `wiki` → `<VPS_IPV4>`
-* [ ] `A` record: `blog` → `<VPS_IPV4>` *(Phase 2 — create when the service lands)*
+* [ ] `A` record: `blog` → `<VPS_IPV4>`
+* [ ] `A`/CNAME records for `shop`, `auth`, `parts` → the edge/tunnel (all three are in Compose; hostnames must exist before first public request)
 * [ ] `AAAA` records mirroring the above if the VPS has IPv6
 * [ ] Verify propagation before deploying: `dig +short forum.stageastuff.com` returns the VPS IP
 
@@ -166,9 +180,9 @@ Target: **Ubuntu 24.04 LTS, 2 vCPU, 8 GB RAM, 80 GB disk.** Provider-agnostic.
 ### 5.3 Repository and secrets
 
 * [ ] `git clone` this repository to `/opt/stagea` (or any stable path) on the host
-* [ ] `git submodule update --init` is **not required** for production — Submodules are not built. Skip it to save disk and clone time.
+* [ ] `git submodule update --init` is **not required** for production when pulling the published `stagea-shop` image; only initialize `shop/` temporarily if building the storefront locally (see `infra/README.md`). Skip it to save disk and clone time.
 * [ ] Copy `infra/.env.example` → `infra/.env`
-* [ ] Fill in every secret: database root and application passwords, NodeBB and Ghost secrets, the Ghost Content API key consumed by the Astro Shell, and the ACME contact email
+* [ ] Fill in every secret: database/application passwords for wiki, blog, auth (Keycloak), and parts (Directus), `PARTS_KEY`/`PARTS_SECRET`, admin bootstrap passwords, `SHOP_*` secrets, the Ghost Content API key consumed by the Astro Shell, and the ACME contact email
 * [ ] Generate passwords with `openssl rand -base64 32`; never reuse across services
 * [ ] `chmod 600 infra/.env`
 * [ ] Confirm `infra/.env` is covered by `.gitignore` before the first deploy
@@ -326,7 +340,7 @@ Add container health checks everywhere they are missing, an uptime probe against
 * **Test**: fill a volume in a scratch environment and confirm the disk alert fires before the host wedges.
 * **Increment**: failures become known rather than discovered by users.
 
-### Slice 11 — Identity and Commerce (Phase 3, deferred)
+### Slice 11 — Identity and Commerce (Phase 3)
 
 Add the Keycloak OIDC IdP with its own database, then migrate the forum, wiki, and Shell Edge to OIDC one service at a time. Separately, stand up Saleor (Saleor Cloud or a self-hosted saleor-platform) and point the storefront at it.
 
@@ -378,9 +392,9 @@ Target: full recovery from total host loss in under two hours, with at most 24 h
 
 ## 9. What NOT to Do
 
-* **Do not build the Submodules in production.** `forum/`, `wiki/`, `blog/`, and `shop/` run official upstream images. Building NodeBB, MediaWiki, or Ghost from pinned source on the host is slow, fragile, and puts us off the upstream security-patch path. The Astro Shell is the only image built from this repository.
-* **Do not run `git submodule update --init` on the production host.** It is unnecessary, and it invites the mistake above.
-* **Do not start Saleor or the Keycloak OIDC IdP on day 1.** Saleor alone roughly doubles the memory footprint, and SSO has no value until at least two services have real users. Both are Phase 3.
+* **Do not build the Submodules in production.** `forum/`, `wiki/`, and `blog/` run official upstream images. `shop` runs the published Storefront image built from the pinned submodule in CI (`infra/shop.Dockerfile`); only `shell` and `shop` are built from this repository. Building NodeBB, MediaWiki, Ghost, or Saleor backend from pinned source on the host is slow, fragile, and puts us off the upstream security-patch path.
+* **Do not run `git submodule update --init` on the production host.** It is unnecessary for pulling images (including `shop`); only do it temporarily when building the storefront image locally.
+* **Phase 3 is wired but memory-aware.** Keycloak and Directus add ~1 GB steady-state RAM (plus startup spikes); on a 4 GB host check `free -m` before adding Saleor backend containers. Saleor itself remains an external GraphQL API, not a Compose service.
 * **Do not publish host ports for anything except Caddy.** No `ports:` on databases, Redis, or application containers. If a service needs to be reached, it gets a Caddy route; if it does not, it stays private.
 * **Do not commit `infra/.env`.** Verify `.gitignore` coverage before the first deploy, and treat any secret that touches a commit as compromised.
 * **Do not use `:latest` for upstream images.** Pin to an explicit minor tag or digest so a redeploy is never an unplanned major upgrade.

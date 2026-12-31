@@ -2,7 +2,7 @@
 
 Vertical-slice cards for taking `stageastuff.com` live. The slice list and order are fixed in the [Production Deployment Plan §7](../production_plan.md#7-vertical-slices). Do not invent a different list or reorder.
 
-**Phase 1 slices 02–06 are implemented in the repo.** Slice 01 is documented; the operator performs it on the VPS. Slice 7 (backup scripts + timer) is in the repo — restore drill still required on a host. Slice 8 is partial (GHCR + per-module deploy; host `build:` remains as fallback). Slice 9 (blog) is implemented in the repo; the operator still does DNS, the Ghost owner wizard, and the Content API key. Slices 10–11 remain not started.
+**Phase 1 slices 02–06 are implemented in the repo.** Slice 01 is documented; the operator performs it on the VPS. Slice 7 (backup scripts + timer) is in the repo — restore drill still required on a host. Slice 8 is partial (GHCR + per-module deploy; host `build:` remains as fallback). Slice 9 (blog) is implemented in the repo; the operator still does DNS, the Ghost owner wizard, and the Content API key. Slice 11 (identity and commerce) infrastructure is implemented in the repo: Keycloak, Directus, and the storefront are wired into Compose/Caddy/CI/backups; first-run credentials, per-service OIDC login migration, and Saleor webhook wiring remain operator follow-ups. Slice 10 (observability baseline) is not started.
 
 **Pre-traffic path** (initial setup → full community site → backups → invite users): **[BOOT_PLAN.md](../BOOT_PLAN.md)**. Numbered dual-track (Proxmox + VPS): **[ROLLOUT_PLAN.md](../ROLLOUT_PLAN.md)**.
 
@@ -22,7 +22,7 @@ The subdomain-to-service map, image provenance, and named volumes live in [produ
 | 8 | [Image Supply Chain](./slice_08_image_supply_chain.md) | **Yes** (partial) | GHCR visibility / login; prove pull + rollback |
 | 9 | [Blog Node Online](./slice_09_blog_node_online.md) | **Yes** (repo done) | DNS `blog`, Ghost owner wizard, Content API key. Mail is stub-disabled in Compose |
 | 10 | [Observability Baseline](./slice_10_observability_baseline.md) | Mixed | Repo alerts + operator monitor account |
-| 11 | [Identity and Commerce](./slice_11_identity_and_commerce.md) | Policy + repo | After real users; not pre-traffic |
+| 11 | [Identity and Commerce](./slice_11_identity_and_commerce.md) | Repo done; operator first-run + OIDC migration | Keycloak, Directus, and shop are in Compose; do not migrate logins until real users exist |
 
 ---
 
@@ -51,9 +51,9 @@ Do not start Ghost, Saleor, the Keycloak OIDC IdP, or the Directus Parts API in 
 | 8 | [Image Supply Chain](./slice_08_image_supply_chain.md) | 2 (operability) | partial — GHCR + per-module deploy; `build:` fallback remains |
 | 9 | [Blog Node Online](./slice_09_blog_node_online.md) | 2 | implemented in repo (operator: DNS, owner, Content API key) |
 | 10 | [Observability Baseline](./slice_10_observability_baseline.md) | 2 (operability) | not started — deferred |
-| 11 | [Identity and Commerce](./slice_11_identity_and_commerce.md) | 3 | not started — deferred |
+| 11 | [Identity and Commerce](./slice_11_identity_and_commerce.md) | 3 | infrastructure implemented in repo; first-run + per-service OIDC migration pending |
 
-Do not begin slice 11 until at least two Phase 1 services have real users.
+Per-service OIDC login migration should wait until at least two Phase 1 services have real users; the Phase 3 containers are already scaffolded and deployable.
 
 ---
 
@@ -62,8 +62,8 @@ Do not begin slice 11 until at least two Phase 1 services have real users.
 These are already decided in the plan. Cards encode them; they do not reopen them.
 
 * One Linux VPS, one `infra/compose.yaml`, Caddy on host ports `80`/`443` **only**.
-* Official images for NodeBB, MediaWiki, Redis, MariaDB, Caddy — never build **Submodules** in production.
-* Only the **Astro Shell** is built from this repo (`shell/Dockerfile`).
+* Official images for NodeBB, MediaWiki, Ghost, Keycloak, Directus, Redis, MariaDB, Postgres, Caddy — never build **Submodules** on the production host.
+* Only the **Astro Shell** (`shell/Dockerfile`) and **Shop** (`infra/shop.Dockerfile`, built by CI from the pinned submodule) are built from this repo.
 * Apex `stageastuff.com` serves the Astro Shell; `www` and `app` redirect to apex.
 * Internal Compose network; no host `ports:` except Caddy.
 * One command after initial setup: `./infra/deploy.sh`.

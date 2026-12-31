@@ -5,8 +5,9 @@ then open the linked runbook — do not mix production and local steps.
 
 Canonical product map (subdomains, licensing, identity): [site-plan.md](./site-plan.md).
 Visibility map (request path, what we build vs official images): [architecture.md](./architecture.md).
-Honest remaining gaps (backups drill, empty IdP, shop not in production Compose)
-live at the top of [architecture.md](./architecture.md#remaining-gaps).
+Honest remaining gaps (backup restore drill, first-run service wizards,
+per-service OIDC login migration) live at the top of
+[architecture.md](./architecture.md#remaining-gaps).
 Per-module auto-deploy on `main`: [deployment/ci-cd.md](./deployment/ci-cd.md).
 
 ---
@@ -18,7 +19,7 @@ Per-module auto-deploy on `main`: [deployment/ci-cd.md](./deployment/ci-cd.md).
 | Production **how** (DNS, harden, secrets, `./infra/deploy.sh`, wizards) | [deployment/GO_LIVE.md](./deployment/GO_LIVE.md) |
 | Production **why / what** (phases, volumes, backup *plan*) | [deployment/production_plan.md](./deployment/production_plan.md) |
 | Local stack (ports, launch order, collisions) | [deployment/README.md](./deployment/README.md) |
-| Per-app local boot (NodeBB, MediaWiki, Ghost, shop) | [deployment/services_setup.md](./deployment/services_setup.md) |
+| Per-app local boot (NodeBB, MediaWiki, Ghost, Keycloak, Directus, shop) | [deployment/services_setup.md](./deployment/services_setup.md) |
 | Picture of the running system | [architecture.md](./architecture.md) |
 | Auto-deploy on `main` (per module) | [deployment/ci-cd.md](./deployment/ci-cd.md) |
 | Product SSOT (hosts, planned vs implemented) | [site-plan.md](./site-plan.md) |
@@ -41,8 +42,10 @@ After that file's one-time host setup (DNS, harden, clone **without Submodules**
 ```
 
 Production does **not** clone **Submodules**. The host runs official images for
-NodeBB and MediaWiki. Only the **Astro Shell** is built from this repository.
-See [architecture.md](./architecture.md) and [production_plan.md](./deployment/production_plan.md).
+NodeBB, MediaWiki, Ghost, Keycloak, Directus, and their databases; **Astro Shell**
+is built from this repository, and CI publishes the **Shop** storefront image from
+the pinned `shop/` submodule using the repo-tracked `infra/shop.Dockerfile`. See
+[architecture.md](./architecture.md) and [production_plan.md](./deployment/production_plan.md).
 
 ---
 
@@ -76,8 +79,8 @@ time). Stack-wide ports and launch order:
 | | Production (Path A) | Local (Path B) |
 | :--- | :--- | :--- |
 | Clone | `git clone` only — **no** `git submodule update --init` | `git clone --recurse-submodules` |
-| **Submodules** | Not populated; not built | Required working trees |
-| Images | Official NodeBB / MediaWiki / Caddy / Redis / MariaDB; **Astro Shell** built from `shell/` | Built or run from Submodule source and local compose |
+| **Submodules** | Not populated on host; CI builds `shop` only | Required working trees |
+| Images | Official NodeBB / MediaWiki / Ghost / Keycloak / Directus / DB / Caddy / Redis; **Astro Shell** (local build) + **Shop** (CI image) from repo | Built or run from Submodule source and local compose |
 | Edge | Caddy on `80`/`443` | None — `localhost:<port>` per app |
 | Startup | `./infra/deploy.sh` after GO_LIVE initial setup | Per-app; see local guides |
 | Compose | One file: `infra/compose.yaml` | Per-app compose / `pnpm dev`; not the production file |
@@ -99,9 +102,9 @@ In-tree Submodule READMEs are present only after `git submodule update --init`
 | Forum (NodeBB) | `forum/` | `forum.stageastuff.com` | [deployment/services_setup.md](./deployment/services_setup.md) §1 | [forum/README.md](../forum/README.md) · [github.com/NodeBB/NodeBB](https://github.com/NodeBB/NodeBB) |
 | Wiki (MediaWiki) | `wiki/` | `wiki.stageastuff.com` | [deployment/services_setup.md](./deployment/services_setup.md) §2 | [wiki/README.md](../wiki/README.md) · [github.com/wikimedia/mediawiki](https://github.com/wikimedia/mediawiki) |
 | Blog (Ghost) | `blog/` | `blog.stageastuff.com` (in production Compose — slice 9) | [deployment/services_setup.md](./deployment/services_setup.md) §3 | [blog/README.md](../blog/README.md) · [github.com/TryGhost/Ghost](https://github.com/TryGhost/Ghost) |
-| Shop (Saleor Storefront) | `shop/` | `shop.stageastuff.com` (Phase 3 — **not** in production Compose yet) | [shop-setup.md](./shop-setup.md) | [shop/README.md](../shop/README.md) · [github.com/saleor/storefront](https://github.com/saleor/storefront) |
-| **Keycloak OIDC IdP** | `auth/` | `auth.stageastuff.com` | **Not populated** | Planned. Empty directory. See [site-plan.md §3](./site-plan.md#3-identity-layer) |
-| **Directus Parts API** | `parts/` | `parts.stageastuff.com` | **Not populated** | Planned. Empty directory. See [site-plan.md §2](./site-plan.md#2-subdomain-map) |
+| Shop (Saleor Storefront) | `shop/` + `infra/shop.Dockerfile` | `shop.stageastuff.com` (in production Compose — Phase 3) | [shop-setup.md](./shop-setup.md) | [shop/README.md](../shop/README.md) · [github.com/saleor/storefront](https://github.com/saleor/storefront) |
+| **Keycloak OIDC IdP** | `auth/` + `services/auth/` | `auth.stageastuff.com` (in production Compose — Phase 3) | [deployment/services_setup.md](./deployment/services_setup.md) §5 | [auth/README.md](../auth/README.md) · `quay.io/keycloak/keycloak:26.8.4` |
+| **Directus Parts API** | `parts/` + `services/parts-api/` | `parts.stageastuff.com` (in production Compose — Phase 3) | [deployment/services_setup.md](./deployment/services_setup.md) §6 | [parts/README.md](../parts/README.md) · `directus/directus:12.8.0` |
 | Production edge + Compose | `infra/` | Caddy terminates TLS for the public hosts above | Local wrappers: [infra/README.md](../infra/README.md) | Not a Submodule. Production: `infra/compose.yaml`, `infra/deploy.sh` |
 
 ---

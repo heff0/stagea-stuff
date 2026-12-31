@@ -2,9 +2,9 @@
 
 Stagea-monorepo infrastructure glue. Lives in the parent repo so it can be edited and committed without touching any submodule.
 
-## Production Compose (Phase 1)
+## Production Compose (Phase 1 + blog + Phase 3)
 
-Production is **one** Compose file, **one** Caddy container on host ports `80`/`443`, and every other process on the internal `stagea-net` network. Only the **Astro Shell** is built from this repository. **Submodules** (`forum/`, `wiki/`, `blog/`, `shop/`) are not cloned, built, or bind-mounted in production — those services run official upstream images. Ghost and MySQL (slice 9) live in this same file.
+Production is **one** Compose file, **one** Caddy container on host ports `80`/`443`, and every other process on the internal `stagea-net` network. Only two images are built from this repository: the **Astro Shell** and the **Saleor Storefront** (`shop`). **Submodules** (`forum/`, `wiki/`, `blog/`, `shop/`) are not cloned or bind-mounted in production — the official upstream images run forum/wiki/blog, and `shop` is built from `infra/shop.Dockerfile` (the upstream Dockerfile plus the Next.js partialPrefetching workaround) in CI or locally. Phase 3 (`auth` Keycloak, `parts` Directus, `shop` storefront) lives in this same file.
 
 Service map, named volumes, and phases: [production_plan.md §3](../docs/deployment/production_plan.md#3-service-map). After go-live (RAM/disk inequalities, 1,000+ users): [scaling_plan.md](../docs/deployment/scaling_plan.md).
 
@@ -12,7 +12,7 @@ Apex is the Shell now (`https://stageastuff.com` → `shell:4321`). `infra/caddy
 
 ### Image pins
 
-Phase 1 pins confirmed 2026-08-16. Ghost `6.72` and MySQL `8.4` confirmed 2026-10-24.
+Phase 1 pins confirmed 2026-08-16. Ghost `6.72` and MySQL `8.4` confirmed 2026-10-24. Phase 3 pins: Keycloak `26.8.4`, Directus `12.8.0`, PostgreSQL `16.16-alpine` (2026-12-31).
 
 | Service | Image | Notes |
 | :--- | :--- | :--- |
@@ -24,6 +24,11 @@ Phase 1 pins confirmed 2026-08-16. Ghost `6.72` and MySQL `8.4` confirmed 2026-1
 | `wiki-db` | `mariadb:11.4` | Official LTS. No host port. |
 | `blog` | `ghost:6.72` | Official minor (2026-10). Not `:6` or `:latest`. Listens on `2368` inside the network only. |
 | `blog-db` | `mysql:8.4` | Official 8.4 LTS minor. Not `:8`, `:lts` (that tag is 9.x), or `:latest`. No host port. |
+| `shop` | `${SHOP_IMAGE}` default `ghcr.io/heff0/stagea-shop:main` | Saleor Storefront (Next.js standalone). Built from `shop/` with `infra/shop.Dockerfile` (upstream Dockerfile + vercel/next.js#100621 partialPrefetching workaround). Published by `publish-shop` in [deploy.yml](../.github/workflows/deploy.yml). Talks to the external Saleor GraphQL API; no Saleor backend container. |
+| `auth` | `quay.io/keycloak/keycloak:26.8.4` | Official Keycloak. Realm `stagea` imported on first boot from `services/auth/realm-stagea.json`; `KC_HOSTNAME=https://auth.stageastuff.com`. No host port. |
+| `auth-db` | `postgres:16.16-alpine` | Official PostgreSQL for Keycloak. Volume `auth_db_data`. No host port. |
+| `parts` | `directus/directus:12.8.0` | Official Directus. Admin bootstrapped from `PARTS_ADMIN_EMAIL`/`PARTS_ADMIN_PASSWORD`; uploads/extensions in `parts_uploads`/`parts_extensions`. No host port. |
+| `parts-db` | `postgres:16.16-alpine` | Official PostgreSQL for Directus. Volume `parts_db_data`. No host port. |
 
 Never `:latest`. Never `docker compose down -v` (that deletes named volumes).
 
@@ -42,7 +47,7 @@ From any cwd. The script resolves the repo root from its own path. It:
 3. `git pull --ff-only` on the current branch.
 4. `docker compose -f infra/compose.yaml --env-file infra/.env pull`
 5. `docker compose -f infra/compose.yaml --env-file infra/.env up -d --remove-orphans`
-6. Waits until `caddy`, `shell`, `forum`, `forum-redis`, `wiki`, `wiki-db`, `blog`, and `blog-db` are `healthy` (default 120s; override with `DEPLOY_HEALTH_TIMEOUT`). First Ghost boot often needs `DEPLOY_HEALTH_TIMEOUT=300`.
+6. Waits until `caddy`, `shell`, `forum`, `forum-redis`, `wiki`, `wiki-db`, `blog`, `blog-db`, `shop`, `auth`, `auth-db`, `parts`, and `parts-db` are `healthy` (default 180s; override with `DEPLOY_HEALTH_TIMEOUT`). First Ghost/Keycloak boots often need `DEPLOY_HEALTH_TIMEOUT=300`.
 7. Prints a summary table (service, health, image, public URL).
 8. Exits non-zero if anything is unhealthy — and does **not** `down` the stack.
 
@@ -55,8 +60,13 @@ From any cwd. The script resolves the repo root from its own path. It:
 ./infra/deploy.sh --module wiki --with-db
 ./infra/deploy.sh --module blog    # blog; blog-db only if missing/unhealthy
 ./infra/deploy.sh --module blog --with-db
+./infra/deploy.sh --module auth    # auth; auth-db only if missing/unhealthy
+./infra/deploy.sh --module auth --with-db
+./infra/deploy.sh --module parts   # parts; parts-db only if missing/unhealthy
+./infra/deploy.sh --module parts --with-db
+./infra/deploy.sh --module shop    # shop only
 ./infra/deploy.sh --module caddy   # reload Caddyfile, or recreate caddy only
-DEPLOY_HEALTH_TIMEOUT=300 ./infra/deploy.sh   # first-run NodeBB can exceed 120s
+DEPLOY_HEALTH_TIMEOUT=300 ./infra/deploy.sh   # first-run NodeBB/Keycloak can exceed 180s
 ```
 
 `--module` still preflights `.env` and Docker, pulls **only** the target services, `up -d --no-deps --remove-orphans` those services, and health-waits those services. It never `down`s the stack. CI path-filters and SSH are documented in [ci-cd.md](../docs/deployment/ci-cd.md).
@@ -79,6 +89,19 @@ docker compose -f infra/compose.yaml --env-file infra/.env up -d
 ```
 
 Always from the **repository root**, with `-f infra/compose.yaml --env-file infra/.env`.
+
+### coolploy profile / Cloudflare Tunnel
+
+Hosts whose `:80`/`:443` are already owned by another proxy (for example the **coolploy** staging CT, where Dokploy Traefik owns 80/443 and a Cloudflare Tunnel fronts Caddy) use the repo-tracked override:
+
+```bash
+./infra/deploy-coolploy.sh          # builds shell, then compose up -d with the override
+# or:
+docker compose -f infra/compose.yaml -f infra/compose.coolploy.yaml \
+  --env-file infra/.env up -d
+```
+
+`compose.coolploy.yaml` moves Caddy to internal HTTP-only `0.0.0.0:5314` and mounts `Caddyfile.coolploy` (Cloudflare edge TLS, HTTP→HTTPS via `CF-Visitor`, all service routes including `shop`/`auth`/`parts`). `deploy-coolploy.sh` builds only `shell`; build `shop` separately from a temporary checkout (`infra/shop.Dockerfile`) and tag it as `SHOP_IMAGE=stagea-shop:local` unless pulling the public GHCR image. The Cloudflare Tunnel ingress for every `*.stageastuff.com` host points at `http://<host>:5314`; no Access in front of public storefront/content.
 
 Supporting commands (not part of the deploy path):
 
@@ -122,9 +145,9 @@ cp infra/.env.example infra/.env
 chmod 600 infra/.env
 ```
 
-`infra/.env` is gitignored. `infra/.env.example` is the inventory and is tracked. `AUTH_*` stay placeholders — do **not** start Saleor, the Keycloak OIDC IdP, or the Directus Parts API. `GHOST_CONTENT_API_KEY` must be non-empty (`change-me` until the owner wizard). `BLOG_DB_*` are required and must be unique passwords before the next `./infra/deploy.sh`. Ghost mail is explicitly disabled (`mail__transport=stub` plus staff device verification off).
+`infra/.env` is gitignored. `infra/.env.example` is the inventory and is tracked. Phase 3 keys are now real, required config: `AUTH_DB_*`/`AUTH_ADMIN_*` for Keycloak, `PARTS_DB_*`/`PARTS_KEY`/`PARTS_SECRET`/`PARTS_ADMIN_*` for Directus, and `NEXT_PUBLIC_SALEOR_API_URL`/`NEXT_PUBLIC_STOREFRONT_URL`/`NEXT_PUBLIC_DEFAULT_CHANNEL`/`SHOP_REVALIDATE_SECRET`/`SHOP_ORDER_VIEW_SECRET` for the storefront. `AUTH_CLIENT_SECRET` stays a non-empty placeholder until the Shell OIDC login flow lands (`shell-client` is PKCE public; confidential client secrets are generated by Keycloak and belong in the vault). `GHOST_CONTENT_API_KEY` must be non-empty (`change-me` until the owner wizard). `BLOG_DB_*` are required and must be unique passwords before the next `./infra/deploy.sh`. Ghost mail is explicitly disabled (`mail__transport=stub` plus staff device verification off).
 
-`SHELL_IMAGE` selects the Astro Shell tag (default `ghcr.io/heff0/stagea-shell:main`). CI sets it to the git SHA tag. Make the GHCR package public so the VPS can pull without a token; see [ci-cd.md](../docs/deployment/ci-cd.md). `OBJECT_STORAGE_*` is the disk-scale contract; uploads still live in named volumes until the [scaling plan](../docs/deployment/scaling_plan.md) disk inequality fires.
+`SHELL_IMAGE` selects the Astro Shell tag (default `ghcr.io/heff0/stagea-shell:main`); `SHOP_IMAGE` selects the Storefront tag (default `ghcr.io/heff0/stagea-shop:main`). CI sets both to git SHA tags. Make both GHCR packages public so the VPS can pull without a token; see [ci-cd.md](../docs/deployment/ci-cd.md). `OBJECT_STORAGE_*` is the disk-scale contract; uploads still live in named volumes until the [scaling plan](../docs/deployment/scaling_plan.md) disk inequality fires.
 
 ### First-run: NodeBB wizard
 
@@ -177,9 +200,21 @@ Mail is **explicitly disabled**: `mail__transport=stub` (nodemailer accepts and 
 
 The Shell already receives `GHOST_CONTENT_API_KEY` and `BLOG_URL`. Search calls the Content API. The home page does not yet render post summaries; that still needs a Shell change after the real key is in `.env`.
 
+### First-run: Keycloak realm (auth)
+
+No web wizard. `auth` imports `services/auth/realm-stagea.json` on first boot into a fresh `auth_db_data` volume and creates the bootstrap admin from `AUTH_ADMIN_USERNAME`/`AUTH_ADMIN_PASSWORD` in the **master** realm. Open `https://auth.stageastuff.com/admin/`, sign in, switch to realm `stagea`, create community users, and add group memberships (`global-admins`, `forum-admins`, `wiki-admins`, `wiki-editors`, `blog-admins`, `shop-admins`, `parts-admins`). `shell-client` is public PKCE; the other clients are confidential with Keycloak-generated secrets (Clients → client → Credentials; store in the vault). Verify with `curl -fsS https://auth.stageastuff.com/realms/stagea/.well-known/openid-configuration`. The realm import is `IGNORE_EXISTING`; later realm changes live in Keycloak/export, not in the JSON file.
+
+### First-run: Directus admin (parts)
+
+No web wizard. `parts` bootstraps the admin user from `PARTS_ADMIN_EMAIL`/`PARTS_ADMIN_PASSWORD` and creates the Directus system schema on first boot. Open `https://parts.stageastuff.com/admin/`, sign in, and create collections/roles/API tokens for the parts catalogue. `PARTS_KEY` and `PARTS_SECRET` must stay stable (session/field encryption). Uploads persist in `parts_uploads`; extensions in `parts_extensions`. Verify with `curl -fsS https://parts.stageastuff.com/server/ping` → `pong`.
+
+### First-run: Saleor Storefront (shop)
+
+No web wizard. `shop` talks to the existing external Saleor GraphQL API (`NEXT_PUBLIC_SALEOR_API_URL`; on coolploy `https://shop.heff.industries/graphql/`) and channel `NEXT_PUBLIC_DEFAULT_CHANNEL` (`stageastuff` on coolploy). The storefront build fetches the Saleor schema at image-build time, so the API URL must be reachable from the builder. Set `SHOP_REVALIDATE_SECRET` (matches Saleor webhook/cache revalidation) and `SHOP_ORDER_VIEW_SECRET` (guest order-view links) in `infra/.env`. Verify `https://shop.stageastuff.com/` redirects to `/<locale>/<channel>` and returns the storefront HTML; if Saleor is down, the storefront shows its error boundary rather than hanging.
+
 ### Health
 
-`GET`/`HEAD` `https://stageastuff.com/healthz` returns `200` and `ok` (no auth). Every production service in `infra/compose.yaml`, including `blog` and `blog-db`, has a Compose `healthcheck` so `deploy.sh` can wait.
+`GET`/`HEAD` `https://stageastuff.com/healthz` returns `200` and `ok` (no auth). Every production service in `infra/compose.yaml`, including `blog`, `shop`, `auth`, and `parts` and their databases, has a Compose `healthcheck` so `deploy.sh` can wait.
 
 ---
 

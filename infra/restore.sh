@@ -18,8 +18,8 @@ Usage: ./infra/restore.sh [--list] [--help] <snapshot-id>
 Steps this script performs:
   1. restic restore into a staging directory
   2. Load volume tars into {project}_* named volumes
-  3. Import wiki MariaDB dump into wiki-db and blog MySQL dump into blog-db
-  4. Print verify checklist (forum post + wiki edit + blog post) and wall-clock hint
+  3. Import wiki MariaDB, blog MySQL, auth/parts Postgres dumps
+  4. Print verify checklist (forum post + wiki edit + blog post + auth/parts) and wall-clock hint
 
 Does NOT:
   - Run compose down -v
@@ -148,18 +148,20 @@ untar_volume wiki_config "${VOLS}/wiki_config.tar.gz"
 untar_volume caddy_data "${VOLS}/caddy_data.tar.gz"
 untar_volume caddy_config "${VOLS}/caddy_config.tar.gz"
 untar_volume blog_content "${VOLS}/blog_content.tar.gz"
-# Prefer logical dumps for MariaDB and MySQL; data-dir tars are forensic only.
-# Do not untar wiki_db_data or blog_db_data over a live InnoDB/MySQL dir.
+untar_volume parts_uploads "${VOLS}/parts_uploads.tar.gz"
+untar_volume parts_extensions "${VOLS}/parts_extensions.tar.gz"
+# Prefer logical dumps for MariaDB, MySQL, and Postgres; data-dir tars are forensic only.
+# Do not untar wiki_db_data, blog_db_data, auth_db_data, or parts_db_data over a live data dir.
 
 COMPOSE=(docker compose -p "$PROJECT" -f "$COMPOSE_FILE" --env-file "$ENV_FILE")
 
-echo "→ start wiki-db, blog-db (+ redis) in project $PROJECT for SQL import"
-"${COMPOSE[@]}" up -d wiki-db blog-db forum-redis
+echo "→ start wiki-db, blog-db, auth-db, parts-db (+ redis) in project $PROJECT for SQL import"
+"${COMPOSE[@]}" up -d wiki-db blog-db auth-db parts-db forum-redis
 
-echo "→ wait for wiki-db and blog-db healthy"
-for _ in $(seq 1 60); do
+echo "→ wait for wiki-db, blog-db, auth-db, parts-db healthy"
+for _ in $(seq 1 90); do
   ready=0
-  for svc in wiki-db blog-db; do
+  for svc in wiki-db blog-db auth-db parts-db; do
     cid="$("${COMPOSE[@]}" ps -q "$svc" 2>/dev/null || true)"
     st=""
     if [[ -n "$cid" ]]; then
@@ -169,7 +171,7 @@ for _ in $(seq 1 60); do
       ready=$((ready + 1))
     fi
   done
-  [[ "$ready" -eq 2 ]] && break
+  [[ "$ready" -eq 4 ]] && break
   sleep 2
 done
 
@@ -211,6 +213,38 @@ else
   echo "warn: no blog-mysql.sql in snapshot" >&2
 fi
 
+auth_db="$(grep -E '^AUTH_DB_NAME=' "$ENV_FILE" | tail -n 1 | cut -d= -f2-)"
+auth_user="$(grep -E '^AUTH_DB_USER=' "$ENV_FILE" | tail -n 1 | cut -d= -f2-)"
+auth_pass="$(grep -E '^AUTH_DB_PASSWORD=' "$ENV_FILE" | tail -n 1 | cut -d= -f2-)"
+auth_db="${auth_db%\"}"; auth_db="${auth_db#\"}"
+auth_user="${auth_user%\"}"; auth_user="${auth_user#\"}"
+auth_pass="${auth_pass%\"}"; auth_pass="${auth_pass#\"}"
+
+if [[ -f "${DUMPS}/auth-postgres.sql" ]]; then
+  echo "→ import PostgreSQL dump (auth-db)"
+  "${COMPOSE[@]}" exec -T -e PGPASSWORD="$auth_pass" auth-db \
+    psql -v ON_ERROR_STOP=1 -U "$auth_user" -d "$auth_db" \
+    <"${DUMPS}/auth-postgres.sql"
+else
+  echo "warn: no auth-postgres.sql in snapshot" >&2
+fi
+
+parts_db="$(grep -E '^PARTS_DB_NAME=' "$ENV_FILE" | tail -n 1 | cut -d= -f2-)"
+parts_user="$(grep -E '^PARTS_DB_USER=' "$ENV_FILE" | tail -n 1 | cut -d= -f2-)"
+parts_pass="$(grep -E '^PARTS_DB_PASSWORD=' "$ENV_FILE" | tail -n 1 | cut -d= -f2-)"
+parts_db="${parts_db%\"}"; parts_db="${parts_db#\"}"
+parts_user="${parts_user%\"}"; parts_user="${parts_user#\"}"
+parts_pass="${parts_pass%\"}"; parts_pass="${parts_pass#\"}"
+
+if [[ -f "${DUMPS}/parts-postgres.sql" ]]; then
+  echo "→ import PostgreSQL dump (parts-db)"
+  "${COMPOSE[@]}" exec -T -e PGPASSWORD="$parts_pass" parts-db \
+    psql -v ON_ERROR_STOP=1 -U "$parts_user" -d "$parts_db" \
+    <"${DUMPS}/parts-postgres.sql"
+else
+  echo "warn: no parts-postgres.sql in snapshot" >&2
+fi
+
 echo "→ bring full throwaway stack up"
 "${COMPOSE[@]}" up -d --remove-orphans
 
@@ -228,7 +262,9 @@ Verify (production_plan §8):
   1. A known forum post is present on forum in this project
   2. A known wiki edit is present
   3. A known blog post is present (snapshots taken after slice 9)
-  4. Compare elapsed seconds to the 2-hour RTO target
+  4. Keycloak `stagea` realm + clients exist (auth-postgres.sql)
+  5. Directus admin/collections and uploads exist (parts-postgres.sql + parts_uploads)
+  6. Compare elapsed seconds to the 2-hour RTO target
 
 Tear down throwaway (does NOT use -v unless you add it — avoid -v on production):
   docker compose -p $PROJECT -f infra/compose.yaml --env-file infra/.env down
