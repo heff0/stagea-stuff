@@ -7,6 +7,7 @@ Copy-paste runbook for bringing `stageastuff.com` online. **How**, not why.
 - **Pre-traffic** (full community site + backups before invites): [BOOT_PLAN.md](./BOOT_PLAN.md)
 - **Dual-track rollout** (numbered Proxmox KVM + VPS-agnostic steps + security): [ROLLOUT_PLAN.md](./ROLLOUT_PLAN.md)
 - **After go-live** (when to resize, split, or cluster): [Scaling Plan](./scaling_plan.md)
+- **Access model**: [TAILNET_ACCESS.md](./TAILNET_ACCESS.md) — production and staging are **tailnet-only** via Caddy CT (`100.64.0.64`), not public Cloudflare Tunnel.
 - **Implementation slices**: [Production Go-Live Sprint Cards](./cards/README.md)
 - **Blog node** (slice 9 operator launch: database keys, DNS, Ghost owner, Content API key, mail, backup drill): [LAUNCH_GUIDE.md](./LAUNCH_GUIDE.md)
 

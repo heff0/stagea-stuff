@@ -3,8 +3,8 @@
 }
 
 :80 {
-	# Cloudflare edge only: redirect plain HTTP visitors to HTTPS. Cloudflare
-	# sends CF-Visitor on tunneled requests; LAN/health requests have no header.
+	# Edge front (Caddy CT / tailnet): redirect plain HTTP visitors to HTTPS.
+	# Cloudflare still sends CF-Visitor when present; LAN/health requests have no header.
 	@http_scheme expression {http.request.header.CF-Visitor}.contains('"scheme":"http"')
 	redir @http_scheme https://{host}{uri} permanent
 

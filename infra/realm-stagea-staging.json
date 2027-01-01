@@ -1,0 +1,302 @@
+{
+  "realm": "stagea",
+  "enabled": true,
+  "displayName": "Stagea Stuff",
+  "displayNameHtml": "<span>Stagea Stuff</span>",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "maxFailureWaitSeconds": 900,
+  "minimumQuickLoginWaitSeconds": 60,
+  "waitIncrementSeconds": 60,
+  "quickLoginCheckMilliSeconds": 1000,
+  "maxDeltaTimeSeconds": 43200,
+  "failureFactor": 30,
+  "roles": {
+    "realm": [
+      {
+        "name": "global-admin",
+        "description": "Global administrator across all Stagea services"
+      }
+    ],
+    "client": {
+      "shell-client": [
+        { "name": "admin" },
+        { "name": "user" }
+      ],
+      "forum-client": [
+        { "name": "admin" },
+        { "name": "moderator" },
+        { "name": "user" }
+      ],
+      "wiki-client": [
+        { "name": "admin" },
+        { "name": "editor" },
+        { "name": "user" }
+      ],
+      "blog-client": [
+        { "name": "admin" },
+        { "name": "editor" },
+        { "name": "member" }
+      ],
+      "shop-client": [
+        { "name": "admin" },
+        { "name": "user" }
+      ],
+      "parts-client": [
+        { "name": "admin" },
+        { "name": "editor" },
+        { "name": "user" }
+      ]
+    }
+  },
+  "groups": [
+    { "name": "global-admins" },
+    { "name": "forum-admins" },
+    { "name": "wiki-admins" },
+    { "name": "wiki-editors" },
+    { "name": "blog-admins" },
+    { "name": "shop-admins" },
+    { "name": "parts-admins" }
+  ],
+  "clients": [
+    {
+      "clientId": "shell-client",
+      "name": "Stagea Shell",
+      "description": "Astro Shell edge (PKCE public client)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "https://staging.stageastuff.com/*",
+        "https://staging.stageastuff.com/*",
+        "https://staging.stageastuff.com/*",
+        "http://localhost:4321/*"
+      ],
+      "webOrigins": [
+        "https://staging.stageastuff.com",
+        "https://staging.stageastuff.com",
+        "https://staging.stageastuff.com",
+        "http://localhost:4321"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://staging.stageastuff.com/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "forum-client",
+      "name": "Stagea Forum",
+      "description": "NodeBB OIDC client",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "https://staging-forum.stageastuff.com/*",
+        "http://localhost:4567/*"
+      ],
+      "webOrigins": [
+        "https://staging-forum.stageastuff.com",
+        "http://localhost:4567"
+      ],
+      "attributes": {
+        "post.logout.redirect.uris": "https://staging-forum.stageastuff.com/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "wiki-client",
+      "name": "Stagea Wiki",
+      "description": "MediaWiki OIDC client",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "https://staging-wiki.stageastuff.com/*",
+        "http://localhost:8080/*"
+      ],
+      "webOrigins": [
+        "https://staging-wiki.stageastuff.com",
+        "http://localhost:8080"
+      ],
+      "attributes": {
+        "post.logout.redirect.uris": "https://staging-wiki.stageastuff.com/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "blog-client",
+      "name": "Stagea Blog",
+      "description": "Ghost OIDC client",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "https://staging-blog.stageastuff.com/*",
+        "http://localhost:2368/*"
+      ],
+      "webOrigins": [
+        "https://staging-blog.stageastuff.com",
+        "http://localhost:2368"
+      ],
+      "attributes": {
+        "post.logout.redirect.uris": "https://staging-blog.stageastuff.com/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "shop-client",
+      "name": "Stagea Shop",
+      "description": "Saleor storefront OIDC client",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "https://staging-shop.stageastuff.com/*",
+        "http://localhost:3000/*"
+      ],
+      "webOrigins": [
+        "https://staging-shop.stageastuff.com",
+        "http://localhost:3000"
+      ],
+      "attributes": {
+        "post.logout.redirect.uris": "https://staging-shop.stageastuff.com/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "parts-client",
+      "name": "Stagea Parts API",
+      "description": "Directus OIDC client",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "https://staging-parts.stageastuff.com/*",
+        "http://localhost:8055/*"
+      ],
+      "webOrigins": [
+        "https://staging-parts.stageastuff.com",
+        "http://localhost:8055"
+      ],
+      "attributes": {
+        "post.logout.redirect.uris": "https://staging-parts.stageastuff.com/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ]
+}

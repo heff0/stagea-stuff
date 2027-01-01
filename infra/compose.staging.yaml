@@ -1,0 +1,47 @@
+# Staging overlay for coolploy. Used with a separate project name, env file,
+# and named volumes so staging never touches production data:
+#
+#   docker compose -p stagea-staging \
+#     -f infra/compose.yaml -f infra/compose.staging.yaml \
+#     --env-file infra/.env up -d
+#
+# Public hostnames: staging.stageastuff.com and staging-<service>.stageastuff.com.
+# Caddy is HTTP-only on 0.0.0.0:5315; Caddy CT terminates tailnet-only HTTPS.
+services:
+  caddy:
+    ports: !override
+      - "0.0.0.0:5315:80"
+    volumes: !override
+      - ./Caddyfile.staging:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  shell:
+    build:
+      args:
+        PUBLIC_SITE_URL: https://staging.stageastuff.com
+
+  blog:
+    # Ghost's public origin (no trailing slash). Separate from production.
+    environment:
+      url: https://staging-blog.stageastuff.com
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:2368/',{redirect:'manual'}).then(r=>process.exit(r.status<400?0:1)).catch(()=>process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  auth:
+    environment:
+      KC_HOSTNAME: https://staging-auth.stageastuff.com
+    volumes: !override
+      - ./realm-stagea-staging.json:/opt/keycloak/data/import/realm-stagea.json:ro
+
+  parts:
+    environment:
+      PUBLIC_URL: https://staging-parts.stageastuff.com

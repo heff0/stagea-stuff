@@ -1,0 +1,73 @@
+# StageaStuff staging environment (coolploy)
+
+Staging is a second, isolated Compose project on **coolploy** (`10.30.0.140`).
+It mirrors production (`stageastuff.com`) but uses its own directory, env file,
+volumes, host port, and hostnames:
+
+| Item | Staging |
+| :--- | :--- |
+| Deployment directory | `/opt/stagea-staging` |
+| Compose project | `stagea-staging` |
+| Env file (0600) | `/opt/stagea-staging/infra/.env` (also vaulted in Vaultwarden) |
+| Host port | `0.0.0.0:5315` (production Caddy stays on `5314`) |
+| Access | Tailnet only (DNS-only A -> `100.64.0.64`, Caddy CT HTTPS, no Cloudflare Tunnel) |
+| Hostnames | `staging.stageastuff.com`, `staging-{forum,wiki,blog,shop,auth,parts}.stageastuff.com` |
+| Shell image | `stagea-shell:staging` (built with `PUBLIC_SITE_URL=https://staging.stageastuff.com`) |
+| Shop image | `stagea-shop:staging` (built with `NEXT_PUBLIC_STOREFRONT_URL=https://staging-shop.stageastuff.com`) |
+
+The staging overlay is `infra/compose.staging.yaml` + `infra/Caddyfile.staging`;
+the wrapper is `infra/deploy-staging.sh`.
+
+## Deploy
+
+From `/opt/stagea-staging`:
+
+```sh
+# Normal day-2 start/recreate (no rebuilds):
+./infra/deploy-staging.sh
+
+# Rebuild the repo-built images before starting:
+STAGEA_BUILD_SHELL=1 STAGEA_BUILD_SHOP=1 ./infra/deploy-staging.sh
+```
+
+Start services selectively when needed, for example:
+
+```sh
+./infra/deploy-staging.sh --wait auth
+```
+
+The shop build expects the `shop/` source tree at `/opt/stagea-staging/shop`
+(the production host does not check out that submodule; staging was seeded from
+the patched local source). The external Saleor GraphQL endpoint and channel are
+the same as production (`stageastuff`), so staging checkout tests create real
+orders in that channel until a staging channel is configured.
+
+## First run and data
+
+Staging starts with fresh named volumes (`stagea-staging_*`): NodeBB, MediaWiki,
+Ghost, Directus collections, and Keycloak users/groups are unconfigured just
+like a fresh production stack. Keycloak imports the staging realm file
+(`infra/realm-stagea-staging.json`, generated from the production realm with
+the staging redirect URIs) and Directus bootstraps its admin from `.env`.
+Secrets and the Directus/Keycloak admin credentials live in the Vaultwarden
+item **Stagea staging env (coolploy 10.30.0.140)**.
+
+## DNS and tailnet-only access
+
+All staging (and production) `stageastuff.com` records are DNS-only `A`
+records pointing at Caddy CT's tailnet address `100.64.0.64`; the main
+Cloudflare Tunnel no longer routes these hostnames. Caddy CT terminates
+Let's Encrypt TLS (`*.stageastuff.com`) and reverse-proxies the seven staging
+hostnames to `http://10.30.0.140:5315` (production stays on `:5314`). Requests
+whose source is not tailnet/loopback (including Cloudflare Tunnel connectors)
+receive `403 StageaStuff is tailnet only`. See
+[TAILNET_ACCESS.md](./TAILNET_ACCESS.md) for the full architecture, Caddy edge
+block, verification, and rollback.
+
+## Shell config note
+
+`shell/` service URLs (`FORUM_URL`, `WIKI_URL`, `BLOG_URL`) are runtime server
+env values (`access: "secret"` in `shell/astro.config.mjs`), so the same shell
+image works in staging and production without baking localhost links into the
+build. The canonical origin comes from the build-time `PUBLIC_SITE_URL` arg
+(default `https://stageastuff.com`; staging override sets the staging origin).

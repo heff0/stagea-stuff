@@ -5,7 +5,7 @@
  * Centralizes OIDC Session Verification and implements our Scoped Submodule Permissions Schema.
  */
 
-import { AUTH_ISSUER_URL } from "astro:env/server";
+import { AUTH_FETCH_URL } from "~/lib/config";
 
 // Define the available submodules in our community platform
 export type Submodule = "forum" | "wiki" | "blog" | "shop" | "parts" | "shell";
@@ -194,14 +194,14 @@ export class AuthContext {
 export async function verifyOidcToken(
   rawToken: string,
 ): Promise<UserSession | null> {
-  if (!rawToken || !AUTH_ISSUER_URL) {
+  if (!rawToken || !AUTH_FETCH_URL) {
     return null;
   }
 
   try {
     // In production, we fetch the JWKS from Keycloak to verify signature locally.
     // For scaffolding, we fetch user info from the Issuer to validate the token.
-    const userInfoEndpoint = `${AUTH_ISSUER_URL}/protocol/openid-connect/userinfo`;
+    const userInfoEndpoint = `${AUTH_FETCH_URL}/protocol/openid-connect/userinfo`;
 
     const response = await fetch(userInfoEndpoint, {
       headers: {

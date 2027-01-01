@@ -2,7 +2,7 @@
 // Top-of-page navigation. Lives in src/layouts/Layout.astro so every route
 // renders it without extra wiring.
 
-import { FORUM_URL, WIKI_URL, BLOG_URL } from "astro:env/server";
+import { FORUM_URL, WIKI_URL, BLOG_URL } from "~/lib/config";
 
 const services = [
   { name: "Forum", href: FORUM_URL },
