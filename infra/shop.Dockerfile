@@ -43,6 +43,26 @@ COPY ./public ./public/
 COPY ./eslint ./eslint/
 COPY ./src ./src/
 
+# StageaStuff branding and policy links stay outside the upstream shop/
+# submodule. These edits are build-time only and apply to the StageaStuff image.
+RUN sed -i \
+    -e 's/siteName: "Saleor Store"/siteName: "StageaStuff"/' \
+    -e 's/copyrightHolder: "Saleor Store"/copyrightHolder: "StageaStuff"/' \
+    -e 's/organizationName: "Saleor Store"/organizationName: "StageaStuff"/' \
+    -e 's/defaultBrand: "Saleor Store"/defaultBrand: "StageaStuff"/' \
+    -e 's/tagline: "Discover our collection."/tagline: "Nissan Stagea C34 parts and community gear."/' \
+    -e 's/description: "Shop our collection."/description: "StageaStuff shop — parts, tools, and gear for the Nissan Stagea C34 (WC34)."/' \
+    -e 's/logoAriaLabel: "Store"/logoAriaLabel: "StageaStuff"/' \
+    -e 's/titleTemplate: "%s | Saleor Store"/titleTemplate: "%s | StageaStuff"/' \
+    src/config/brand.ts \
+ && sed -i 's/ariaLabel = "Paper by Saleor"/ariaLabel = "StageaStuff"/' src/ui/components/shared/logo.tsx \
+ && sed -i \
+    -e 's#href="/privacy"#href="/en/stageastuff/pages/privacy"#' \
+    -e 's#href="/terms"#href="/en/stageastuff/pages/terms"#' \
+    src/ui/components/footer.tsx \
+ && printf '%s\n' '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 46" role="img" aria-label="StageaStuff"><text x="4" y="32" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="800" letter-spacing="-1" fill="#0a0c0f">STAGEA<tspan fill="#ff7a45">STUFF</tspan></text></svg>' > public/logo.svg \
+ && printf '%s\n' '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 46" role="img" aria-label="StageaStuff"><text x="4" y="32" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="800" letter-spacing="-1" fill="#ffffff">STAGEA<tspan fill="#ff7a45">STUFF</tspan></text></svg>' > public/logo-dark.svg
+
 # Workaround for vercel/next.js#100621 (see header comment).
 RUN sed -i 's/partialPrefetching: true/partialPrefetching: false/' next.config.js
 

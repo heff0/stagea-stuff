@@ -121,3 +121,46 @@ Optional variables for webhooks, multi-channel builds, and Saleor Apps are docum
 - `shop/` must not be edited and committed back into the Stagea monorepo. Upstream changes happen in `saleor/storefront`; this repo only records the pinned commit.
 - Production builds use the repo-tracked `infra/shop.Dockerfile` (context `shop/`) so build-time workarounds such as the Next.js 16.4 `partialPrefetching: false` patch stay outside the submodule. Locally you can build it with `docker build -f infra/shop.Dockerfile -t stagea-shop:local shop`.
 - Local `shop/` patches can live in `packages/shop-adapter/` (planned, not yet scaffolded) so the submodule pointer stays clean.
+
+## 7. StageaStuff Storefront Configuration
+
+This section records the StageaStuff-specific setup applied to production on the shared Saleor instance (`https://shop.heff.industries/graphql/`, channel `stageastuff`). No Saleor containers or Saleor code live in this repo.
+
+### 7.1 Branding and policy links
+
+The upstream `shop/` submodule is left clean. `infra/shop.Dockerfile` applies the StageaStuff brand at image build time:
+
+- brand constants in `src/config/brand.ts` (`StageaStuff`, title template, tagline, description, organization name)
+- `public/logo.svg` and `public/logo-dark.svg` (StageaStuff wordmark)
+- logo `aria-label`
+- footer Privacy Policy / Terms links resolve to `/en/stageastuff/pages/privacy` and `/en/stageastuff/pages/terms`
+
+Rebuild the image and recreate only the shop service after changing these:
+
+```bash
+cd /opt/stagea/infra
+docker compose build shop
+docker compose up -d --no-deps shop
+```
+
+### 7.2 Saleor content and menus
+
+- Storefront Models are seeded as channel-specific pages: `storefront-homepage-stageastuff`, `storefront-chrome-stageastuff`, `storefront-products-stageastuff`, `storefront-cart-stageastuff`, `storefront-checkout-stageastuff` (PageTypes `storefront-*`, attributes from the Paper content contract).
+- Content pages exist for `about`, `contact`, `shipping`, `returns`, `privacy`, `terms` under PageType `content-page`.
+- Saleor menus `footer` and `navbar` point at those pages and the StageaStuff forum (`https://forum.stageastuff.com`).
+- Collections `stageastuff` and `stagea-c34` are published on channel `stageastuff`.
+
+### 7.3 Payments and channel settings
+
+- Channel `stageastuff` uses `markAsPaidStrategy: TRANSACTION_FLOW` so Paper's Stripe transaction flow works.
+- The Saleor Stripe App is installed and currently returns a **test** publishable key for `stageastuff` (Stripe test mode). Enable real keys in the Stripe app before taking live orders.
+- `NEXT_PUBLIC_ENABLE_STRIPE_PAYMENTS=true` (see `infra/.env.example`) is passed both as a build arg and runtime env so the storefront enables Stripe Elements and the server-side transaction guard.
+- Dummy remains enabled in Saleor as a legacy gateway for the `test` channel; the storefront prefers Stripe when enabled.
+
+### 7.4 Still placeholder / owner-confirmation items
+
+- Shipping methods on `stageastuff` (Envelope, Parcel, Oversize, Freight quote) currently have **$0** channel prices. Replace with JJ-confirmed rates before taking real orders.
+- Published prices remain Saleor price-estimate values and warehouse stock is demo/placeholder quantities; do not treat them as confirmed selling prices/inventory.
+- Product photos: some StageaStuff items still use the shared `PHOTO COMING` placeholder.
+- Orders/customer email currently uses the shared Saleor shop sender configuration on the Heff Shop host.
+
