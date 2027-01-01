@@ -22,6 +22,27 @@ COPY astro.config.mjs tsconfig.json ./
 COPY src/ ./src/
 COPY public/ ./public/
 
+# astro:env public values are inlined into the server bundle at build time
+# (only secret/optional runtime values are read from process env). Pass the
+# public URLs as build args from infra/.env / CI so production images do not
+# bake the localhost defaults from astro.config.mjs.
+ARG PUBLIC_SITE_NAME="Stagea"
+ARG AUTH_CLIENT_ID=""
+ARG FORUM_URL="http://localhost:4567/"
+ARG WIKI_URL="http://localhost:8080/w/"
+ARG BLOG_URL="http://localhost:2368/"
+ARG SHOP_URL="http://localhost:3000/"
+ARG PARTS_API_URL=""
+ARG SEARCH_API_URL=""
+ENV PUBLIC_SITE_NAME="$PUBLIC_SITE_NAME" \
+    AUTH_CLIENT_ID="$AUTH_CLIENT_ID" \
+    FORUM_URL="$FORUM_URL" \
+    WIKI_URL="$WIKI_URL" \
+    BLOG_URL="$BLOG_URL" \
+    SHOP_URL="$SHOP_URL" \
+    PARTS_API_URL="$PARTS_API_URL" \
+    SEARCH_API_URL="$SEARCH_API_URL"
+
 # Build the Astro site for SSR Node deployment
 RUN pnpm build
 

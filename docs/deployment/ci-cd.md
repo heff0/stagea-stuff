@@ -52,6 +52,14 @@ Service-only compose edits (forum image pin, wiki env, …) should be applied wi
 1. Build `shell/Dockerfile` and push:
    - `ghcr.io/heff0/stagea-shell:<git sha>`
    - `ghcr.io/heff0/stagea-shell:main`
+   - Build args: Astro inlines `access: "public"` env values at build time, so the publish build passes production `PUBLIC_SITE_NAME`, `AUTH_CLIENT_ID`, `FORUM_URL`, `WIKI_URL`, `BLOG_URL`, `SHOP_URL`, `PARTS_API_URL`, and `SEARCH_API_URL` (repo vars `SHELL_*` override the `https://*.stageastuff.com/` defaults; `SEARCH_API_URL` defaults empty). Host-local builds get the same values from `infra/.env` via `infra/compose.yaml` build args (`deploy-coolploy.sh` / `compose build shell`). If you add an `access: "public"` env field, add the matching `shell/Dockerfile` `ARG`, compose build arg, and workflow build-arg. Verify after deploy:
+     ```bash
+     curl -fsS https://stageastuff.com/ | grep -q 'https://forum.stageastuff.com/'
+     curl -fsS https://stageastuff.com/ | grep -q 'https://blog.stageastuff.com/'
+     curl -fsS https://stageastuff.com/ | grep -q 'https://wiki.stageastuff.com/'
+     ! curl -fsS https://stageastuff.com/ | grep -q 'localhost:'
+     ```
+   - Secrets/optional runtime values (`AUTH_ISSUER_URL`, `AUTH_CLIENT_SECRET`, `GHOST_CONTENT_API_KEY`) are not baked into the image; they remain container runtime env from `infra/.env`.
 2. If deploy is enabled, SSH to the VPS, fast-forward the checkout to `origin/main`, then:
    - `compose pull` **shell only**
    - `compose up -d --no-deps --remove-orphans shell`
