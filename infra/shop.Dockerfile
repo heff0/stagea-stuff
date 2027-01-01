@@ -61,6 +61,10 @@ RUN sed -i \
     -e 's#href="/terms"#href="/en/stageastuff/pages/terms"#' \
     src/ui/components/footer.tsx \
  && sed -i '/title: { default: brandConfig.siteName, template: brandConfig.titleTemplate },/d' 'src/app/(storefront)/[locale]/[channel]/(main)/layout.tsx' \
+ && sed -i \
+    -e 's#"shippingBody": "Free shipping on orders over {freeShippingThreshold}. Standard delivery 3-5 business days."#"shippingBody": "Shipping options and prices are shown at checkout before you place your order."#' \
+    -e 's#"returnsBody": "Free returns within {returnsWindowDays} days of purchase. Items must be unworn with tags attached."#"returnsBody": "Returns within {returnsWindowDays} days of purchase may be accepted. Contact admin@stageastuff.com before returning an item."#' \
+    messages/en.json \
  && printf '%s\n' '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 46" role="img" aria-label="StageaStuff"><text x="4" y="32" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="800" letter-spacing="-1" fill="#0a0c0f">STAGEA<tspan fill="#ff7a45">STUFF</tspan></text></svg>' > public/logo.svg \
  && printf '%s\n' '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 46" role="img" aria-label="StageaStuff"><text x="4" y="32" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="800" letter-spacing="-1" fill="#ffffff">STAGEA<tspan fill="#ff7a45">STUFF</tspan></text></svg>' > public/logo-dark.svg
 
