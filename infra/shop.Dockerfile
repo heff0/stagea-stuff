@@ -60,6 +60,7 @@ RUN sed -i \
     -e 's#href="/privacy"#href="/en/stageastuff/pages/privacy"#' \
     -e 's#href="/terms"#href="/en/stageastuff/pages/terms"#' \
     src/ui/components/footer.tsx \
+ && sed -i '/title: { default: brandConfig.siteName, template: brandConfig.titleTemplate },/d' 'src/app/(storefront)/[locale]/[channel]/(main)/layout.tsx' \
  && printf '%s\n' '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 46" role="img" aria-label="StageaStuff"><text x="4" y="32" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="800" letter-spacing="-1" fill="#0a0c0f">STAGEA<tspan fill="#ff7a45">STUFF</tspan></text></svg>' > public/logo.svg \
  && printf '%s\n' '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 46" role="img" aria-label="StageaStuff"><text x="4" y="32" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="800" letter-spacing="-1" fill="#ffffff">STAGEA<tspan fill="#ff7a45">STUFF</tspan></text></svg>' > public/logo-dark.svg
 
