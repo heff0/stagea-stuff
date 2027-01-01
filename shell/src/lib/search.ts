@@ -6,7 +6,14 @@
  */
 
 import { GHOST_CONTENT_API_KEY } from "astro:env/server";
-import { FORUM_URL, WIKI_URL, BLOG_URL } from "~/lib/config";
+import {
+  BLOG_FETCH_URL,
+  BLOG_URL,
+  FORUM_FETCH_URL,
+  FORUM_URL,
+  WIKI_FETCH_URL,
+  WIKI_URL,
+} from "~/lib/config";
 
 export type SearchSource = "forum" | "wiki" | "blog";
 
@@ -24,9 +31,9 @@ export interface SearchResult {
  * Normalizes results from the NodeBB (Forum) Search API.
  */
 async function searchForum(query: string): Promise<SearchResult[]> {
-  if (!FORUM_URL) return [];
+  if (!FORUM_FETCH_URL) return [];
   try {
-    const url = new URL("/api/search", FORUM_URL);
+    const url = new URL("/api/search", FORUM_FETCH_URL);
     url.searchParams.set("term", query);
 
     const response = await fetch(url.toString(), {
@@ -58,9 +65,9 @@ async function searchForum(query: string): Promise<SearchResult[]> {
  * Normalizes results from the MediaWiki API.
  */
 async function searchWiki(query: string): Promise<SearchResult[]> {
-  if (!WIKI_URL) return [];
+  if (!WIKI_FETCH_URL) return [];
   try {
-    const url = new URL("api.php", WIKI_URL);
+    const url = new URL("api.php", WIKI_FETCH_URL);
     url.searchParams.set("action", "query");
     url.searchParams.set("list", "search");
     url.searchParams.set("srsearch", query);
@@ -98,10 +105,10 @@ async function searchWiki(query: string): Promise<SearchResult[]> {
  * Normalizes results from the Ghost (Blog) Content API.
  */
 async function searchBlog(query: string): Promise<SearchResult[]> {
-  if (!BLOG_URL) return [];
+  if (!BLOG_FETCH_URL) return [];
   if (!GHOST_CONTENT_API_KEY || GHOST_CONTENT_API_KEY === "change-me") return [];
   try {
-    const url = new URL("/ghost/api/content/posts/", BLOG_URL);
+    const url = new URL("/ghost/api/content/posts/", BLOG_FETCH_URL);
     url.searchParams.set("key", GHOST_CONTENT_API_KEY);
     url.searchParams.set("limit", "5");
     url.searchParams.set("filter", `title:~'${query.replace(/'/g, "\\'")}'`);

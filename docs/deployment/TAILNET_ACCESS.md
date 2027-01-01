@@ -100,6 +100,22 @@ The `(app_routes)` snippet also upgrades `http://stageastuff.com` and
   hostnames. The external Saleor backend (`shop.heff.industries`) is separate
   and remains unchanged.
 
+## Container-to-container traffic
+
+Coolploy itself is not a tailnet node, so containers cannot reach the public
+StageaStuff hostnames (they resolve to `100.64.0.64`). The shell therefore uses
+internal Compose service URLs for SSR API calls, while keeping the public URLs
+for browser navigation and result links:
+
+| Shell env | Default in Compose |
+| :--- | :--- |
+| `FORUM_INTERNAL_URL` | `http://forum:4567/` |
+| `WIKI_INTERNAL_URL` | `http://wiki/` |
+| `BLOG_INTERNAL_URL` | `http://blog:2368/` |
+| `AUTH_INTERNAL_URL` | `http://auth:8080` |
+
+This keeps the site independent of tailnet availability from inside Docker.
+
 ## Verify
 
 From a machine on the tailnet (this repo's operator workstation is

@@ -1,14 +1,17 @@
 // @ts-check
-import process from "node:process";
 import { defineConfig, envField } from "astro/config";
 import node from "@astrojs/node";
 import tailwindcss from "@tailwindcss/vite";
+
+// Read the build-time origin without importing Node types (astro check runs
+// without @types/node). `process` is available in Node during image builds.
+const nodeEnv = /** @type {any} */ (globalThis).process?.env ?? {};
 
 // Stagea community shell. SSR-first so that future /account, /search, and
 // /api/* endpoints can run server logic. Static pages are still pre-rendered
 // where they make sense (set `export const prerender = true` per page).
 export default defineConfig({
-  site: process.env.PUBLIC_SITE_URL || "https://stageastuff.com",
+  site: nodeEnv.PUBLIC_SITE_URL || "https://stageastuff.com",
   output: "server",
   adapter: node({ mode: "standalone" }),
   server: {
@@ -54,6 +57,29 @@ export default defineConfig({
         optional: true,
       }),
       BLOG_URL: envField.string({
+        context: "server",
+        access: "secret",
+        optional: true,
+      }),
+      // Internal container-network URLs for server-side API calls. Public URLs
+      // above stay canonical for browser links; these avoid hairpinning back
+      // through the tailnet-only edge from inside coolploy containers.
+      FORUM_INTERNAL_URL: envField.string({
+        context: "server",
+        access: "secret",
+        optional: true,
+      }),
+      WIKI_INTERNAL_URL: envField.string({
+        context: "server",
+        access: "secret",
+        optional: true,
+      }),
+      BLOG_INTERNAL_URL: envField.string({
+        context: "server",
+        access: "secret",
+        optional: true,
+      }),
+      AUTH_INTERNAL_URL: envField.string({
         context: "server",
         access: "secret",
         optional: true,

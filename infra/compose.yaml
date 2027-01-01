@@ -67,6 +67,11 @@ services:
       FORUM_URL: ${FORUM_URL}
       WIKI_URL: ${WIKI_URL}
       BLOG_URL: ${BLOG_URL}
+      # Container-network URLs for SSR fetches; public URLs stay for navigation.
+      FORUM_INTERNAL_URL: ${FORUM_INTERNAL_URL:-http://forum:4567/}
+      WIKI_INTERNAL_URL: ${WIKI_INTERNAL_URL:-http://wiki/}
+      BLOG_INTERNAL_URL: ${BLOG_INTERNAL_URL:-http://blog:2368/}
+      AUTH_INTERNAL_URL: ${AUTH_INTERNAL_URL:-http://auth:8080}
       SHOP_URL: ${SHOP_URL}
       PARTS_API_URL: ${PARTS_API_URL:-}
       AUTH_ISSUER_URL: ${AUTH_ISSUER_URL}
