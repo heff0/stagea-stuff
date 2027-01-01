@@ -191,6 +191,16 @@ jobs:
           context: ./shell
           file: ./shell/Dockerfile
           push: true
+          # Astro inlines public env at build time; pass production URLs (matching
+          # infra/.env.example) so the image does not bake localhost defaults.
+          build-args: |
+            PUBLIC_SITE_NAME=${{ vars.SHELL_PUBLIC_SITE_NAME || 'Stagea Community' }}
+            AUTH_CLIENT_ID=${{ vars.SHELL_AUTH_CLIENT_ID || 'shell-client' }}
+            FORUM_URL=${{ vars.SHELL_FORUM_URL || 'https://forum.stageastuff.com/' }}
+            WIKI_URL=${{ vars.SHELL_WIKI_URL || 'https://wiki.stageastuff.com/' }}
+            BLOG_URL=${{ vars.SHELL_BLOG_URL || 'https://blog.stageastuff.com/' }}
+            SHOP_URL=${{ vars.SHELL_SHOP_URL || 'https://shop.stageastuff.com/' }}
+            PARTS_API_URL=${{ vars.SHELL_PARTS_API_URL || 'https://parts.stageastuff.com' }}
           tags: |
             ghcr.io/heff0/stagea-shell:${{ github.sha }}
             ghcr.io/heff0/stagea-shell:main

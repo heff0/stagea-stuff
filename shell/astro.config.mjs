@@ -18,8 +18,11 @@ export default defineConfig({
     plugins: [tailwindcss()],
   },
   // Environment contract. Declared variables are strictly typed and validated.
-  // Using defaults for local dev lets the app start up with zero config, while
-  // staging/production overrides can be injected via the environment (12-factor).
+  // Important: astro:env values with `access: "public"` are inlined at build
+  // time (Docker build args), while `access: "secret"` values are read from
+  // the runtime environment. Keep the public URL build args in sync with
+  // shell/Dockerfile, infra/compose.yaml, deploy.yml, and shell/docker-compose.yml.
+  // Defaults below are for local dev with zero config.
   env: {
     schema: {
       PUBLIC_SITE_NAME: envField.string({

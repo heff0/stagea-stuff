@@ -58,4 +58,35 @@ jobs:
 
       - name: Validate Docker Compilation (Disposability Dry-Run)
         working-directory: shell
-        run: docker build -t stagea-shell:test .
+        run: |
+          docker build -t stagea-shell:test \
+            --build-arg PUBLIC_SITE_NAME="Stagea Community" \
+            --build-arg AUTH_CLIENT_ID="shell-client" \
+            --build-arg FORUM_URL="https://forum.stageastuff.com/" \
+            --build-arg WIKI_URL="https://wiki.stageastuff.com/" \
+            --build-arg BLOG_URL="https://blog.stageastuff.com/" \
+            --build-arg SHOP_URL="https://shop.stageastuff.com/" \
+            --build-arg PARTS_API_URL="https://parts.stageastuff.com" \
+            .
+
+      - name: Smoke test baked public URLs
+        working-directory: shell
+        run: |
+          set -euo pipefail
+          docker run -d --rm --name stagea-shell-smoke -p 14321:4321 stagea-shell:test
+          trap 'docker stop stagea-shell-smoke >/dev/null 2>&1 || true' EXIT
+          for _ in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:14321/healthz >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          html="$(curl -fsS http://127.0.0.1:14321/)"
+          echo "$html" | grep -q 'https://forum.stageastuff.com/'
+          echo "$html" | grep -q 'https://wiki.stageastuff.com/'
+          echo "$html" | grep -q 'https://blog.stageastuff.com/'
+          if echo "$html" | grep -q 'localhost:'; then
+            echo "error: localhost URL baked into production shell build" >&2
+            exit 1
+          fi
+          docker stop stagea-shell-smoke >/dev/null

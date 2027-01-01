@@ -53,7 +53,9 @@ shell/
 | `/admin` | redirect | Redirects to `/` until the identity layer lands |
 | `/account/dashboard` | redirect | Redirects to `/account` until unified sign-in lands |
 
-The navbar links forum / wiki / blog via the production env URLs (`FORUM_URL`, `WIKI_URL`, `BLOG_URL`). Shop and Keycloak are deferred to Phase 3 for the community-core soft launch.
+The navbar links forum / wiki / blog via the production env URLs (`FORUM_URL`, `WIKI_URL`, `BLOG_URL`). These are `astro:env` **public** values, which Astro inlines into the server bundle at **build time** — runtime-only env overrides will not change them in an already-built image. Pass them as Docker build args (`PUBLIC_SITE_NAME`, `AUTH_CLIENT_ID`, `FORUM_URL`, `WIKI_URL`, `BLOG_URL`, `SHOP_URL`, `PARTS_API_URL`, `SEARCH_API_URL`); `infra/compose.yaml`, `shell/docker-compose.yml`, `infra/deploy-coolploy.sh`, and `.github/workflows/deploy.yml` do this automatically from `infra/.env` / repo vars. Secret/optional runtime values (`AUTH_ISSUER_URL`, `AUTH_CLIENT_SECRET`, `GHOST_CONTENT_API_KEY`) are still read from the container environment.
+
+Shop and Keycloak are deferred to Phase 3 for the community-core soft launch.
 
 ## Running it
 
@@ -69,6 +71,26 @@ Other scripts:
 - `pnpm start` — `node ./dist/server/entry.mjs` (runs the standalone Node server).
 - `pnpm preview` — run the build locally without `node` directly.
 - `pnpm check` — `astro check` (type-check `.astro` + `.ts`).
+
+### Docker build args and smoke check
+
+```bash
+docker build -t stagea-shell:local \
+  --build-arg PUBLIC_SITE_NAME="Stagea Community" \
+  --build-arg AUTH_CLIENT_ID=shell-client \
+  --build-arg FORUM_URL=https://forum.stageastuff.com/ \
+  --build-arg WIKI_URL=https://wiki.stageastuff.com/ \
+  --build-arg BLOG_URL=https://blog.stageastuff.com/ \
+  --build-arg SHOP_URL=https://shop.stageastuff.com/ \
+  --build-arg PARTS_API_URL=https://parts.stageastuff.com .
+docker run --rm -d --name stagea-shell-smoke -p 14321:4321 stagea-shell:local
+curl -fsS http://127.0.0.1:14321/ | grep -q 'https://forum.stageastuff.com/'
+curl -fsS http://127.0.0.1:14321/ | grep -q 'https://blog.stageastuff.com/'
+! curl -fsS http://127.0.0.1:14321/ | grep -q 'localhost:'
+docker stop stagea-shell-smoke
+```
+
+Note: `AUTH_ISSUER_URL` is declared `access: "secret"` in `astro.config.mjs` even though it is a URL, so it stays runtime-injected. If you add a new `access: "public"` field to the env schema, add the matching Docker `ARG`/`ENV` in `shell/Dockerfile` and build args in `infra/compose.yaml` + `.github/workflows/deploy.yml`.
 
 ## Planned: turning this into a real submodule
 

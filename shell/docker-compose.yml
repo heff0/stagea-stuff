@@ -6,6 +6,17 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      # Astro inlines public env at build time; keep these in sync with the
+      # runtime environment below and infra/compose.yaml.
+      args:
+        PUBLIC_SITE_NAME: "${PUBLIC_SITE_NAME:-Stagea Community}"
+        AUTH_CLIENT_ID: "${AUTH_CLIENT_ID:-shell-client}"
+        FORUM_URL: "${FORUM_URL:-http://localhost:4567/}"
+        WIKI_URL: "${WIKI_URL:-http://localhost:8080/w/}"
+        BLOG_URL: "${BLOG_URL:-http://localhost:2368/}"
+        SHOP_URL: "${SHOP_URL:-http://localhost:3000/}"
+        PARTS_API_URL: "${PARTS_API_URL:-}"
+        SEARCH_API_URL: "${SEARCH_API_URL:-}"
     container_name: stagea-shell
     ports:
       - "4321:4321"
