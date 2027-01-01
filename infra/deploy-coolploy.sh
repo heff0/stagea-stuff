@@ -18,4 +18,4 @@ compose() {
 if [ "${STAGEA_BUILD_SHELL:-1}" = "1" ]; then
   compose build shell
 fi
-exec compose up -d "$@"
+compose up -d "$@"
