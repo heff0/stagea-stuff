@@ -1,6 +1,6 @@
 #!/bin/sh
 # Day-2 deploy wrapper for the isolated Stagea staging stack on coolploy.
-# Staging listens on host 0.0.0.0:5315 behind the Cloudflare Tunnel; production
+# Staging listens on host 0.0.0.0:5315 behind Caddy CT (tailnet-only); production
 # lives in a separate Compose project (`stagea`) and keeps port 5314.
 # Build images only when asked:
 #   STAGEA_BUILD_SHELL=1 STAGEA_BUILD_SHOP=1 ./infra/deploy-staging.sh

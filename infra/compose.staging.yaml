@@ -6,7 +6,7 @@
 #     --env-file infra/.env up -d
 #
 # Public hostnames: staging.stageastuff.com and staging-<service>.stageastuff.com.
-# Caddy is HTTP-only on 0.0.0.0:5315; Cloudflare Tunnel 35a4ca2d terminates TLS.
+# Caddy is HTTP-only on 0.0.0.0:5315; Caddy CT terminates tailnet-only HTTPS.
 services:
   caddy:
     ports: !override

@@ -10,8 +10,8 @@ volumes, host port, and hostnames:
 | Compose project | `stagea-staging` |
 | Env file (0600) | `/opt/stagea-staging/infra/.env` (also vaulted in Vaultwarden) |
 | Host port | `0.0.0.0:5315` (production Caddy stays on `5314`) |
-| Cloudflare Tunnel | Main tunnel `35a4ca2d-4565-4ab9-9601-b9d5c907955c`, no Access |
-| Public hostnames | `staging.stageastuff.com`, `staging-{forum,wiki,blog,shop,auth,parts}.stageastuff.com` |
+| Access | Tailnet only (DNS-only A -> `100.64.0.64`, Caddy CT HTTPS, no Cloudflare Tunnel) |
+| Hostnames | `staging.stageastuff.com`, `staging-{forum,wiki,blog,shop,auth,parts}.stageastuff.com` |
 | Shell image | `stagea-shell:staging` (built with `PUBLIC_SITE_URL=https://staging.stageastuff.com`) |
 | Shop image | `stagea-shop:staging` (built with `NEXT_PUBLIC_STOREFRONT_URL=https://staging-shop.stageastuff.com`) |
 
@@ -52,12 +52,17 @@ the staging redirect URIs) and Directus bootstraps its admin from `.env`.
 Secrets and the Directus/Keycloak admin credentials live in the Vaultwarden
 item **Stagea staging env (coolploy 10.30.0.140)**.
 
-## DNS and tunnel
+## DNS and tailnet-only access
 
-Seven proxied CNAMEs in the `stageastuff.com` zone point the staging hostnames
-at the main Cloudflare Tunnel. The tunnel ingress maps each of those hostnames
-to `http://10.30.0.140:5315`. Both are public without Cloudflare Access.
-Production continues to use port `5314` and its own container/host names.
+All staging (and production) `stageastuff.com` records are DNS-only `A`
+records pointing at Caddy CT's tailnet address `100.64.0.64`; the main
+Cloudflare Tunnel no longer routes these hostnames. Caddy CT terminates
+Let's Encrypt TLS (`*.stageastuff.com`) and reverse-proxies the seven staging
+hostnames to `http://10.30.0.140:5315` (production stays on `:5314`). Requests
+whose source is not tailnet/loopback (including Cloudflare Tunnel connectors)
+receive `403 StageaStuff is tailnet only`. See
+[TAILNET_ACCESS.md](./TAILNET_ACCESS.md) for the full architecture, Caddy edge
+block, verification, and rollback.
 
 ## Shell config note
 

@@ -2,9 +2,8 @@
 	auto_https off
 }
 
-# Staging edge for coolploy. The public *.stageastuff.com Cloudflare Tunnel
-# ingress points the staging-* hostnames at http://10.30.0.140:5315; TLS ends
-# at Cloudflare exactly like production (Caddyfile.coolploy).
+# Staging edge for coolploy. Caddy CT (tailnet-only) terminates TLS and proxies
+# the staging-* hostnames to http://10.30.0.140:5315.
 :80 {
 	@http_scheme expression {http.request.header.CF-Visitor}.contains('"scheme":"http"')
 	redir @http_scheme https://{host}{uri} permanent
