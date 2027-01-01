@@ -20,8 +20,8 @@ plan or env placeholder mentions them.
 | Backups | Slice 7 **in repo**. `infra/backup.sh` / `infra/restore.sh` + `infra/systemd/stagea-backup.timer`. Operator still must fill `RESTIC_*`, run `--init`, enable the timer, and complete a restore drill. |
 | GHCR / image supply chain | Slice 8 in repo. `deploy.yml` publishes `ghcr.io/heff0/stagea-shell` and `ghcr.io/heff0/stagea-shop` (`:<sha>` + `:main`). Compose uses `${SHELL_IMAGE}` / `${SHOP_IMAGE}`; `build:` remains a host fallback. [ci-cd.md](./deployment/ci-cd.md). First merge still needs both GHCR packages made public. |
 | Scaling after go-live | Decision record: [scaling_plan.md](./deployment/scaling_plan.md). Stay on Compose through 1,000 users unless RAM/disk inequalities fire. |
-| **Keycloak OIDC IdP** | Implemented in Compose (`auth` + `auth-db`, Keycloak 26.8.4, realm `stagea` imported from `services/auth/realm-stagea.json`). Remaining: per-service OIDC login migration (Shell, forum, wiki, blog, shop, parts) and client-secret vaulting. See [services/auth/README.md](../services/auth/README.md). |
-| **Directus Parts API** | Implemented in Compose (`parts` + `parts-db`, Directus 12.8.0). Remaining: create collections, roles, and API tokens in the Directus admin console. See [services/parts-api/README.md](../services/parts-api/README.md). |
+| **Keycloak OIDC IdP** | Implemented in Compose (`auth` + `auth-db`, Keycloak 26.8.4, realm `stagea` imported from `services/auth/realm-stagea.json`). Both coolploy stacks have a realm `admin` user in `global-admins`, group→role mappings, and confidential client secrets vaulted. Remaining: per-service OIDC login migration (Shell, forum, wiki, blog, shop, parts). See [services/auth/README.md](../services/auth/README.md). |
+| **Directus Parts API** | Implemented in Compose (`parts` + `parts-db`, Directus 12.8.0). Both coolploy stacks have a starter `parts` collection, read-only `Catalog Reader` policy/role, and `shell@stageastuff.com` static token. Remaining: extend the catalogue schema in Directus admin. See [services/parts-api/README.md](../services/parts-api/README.md). |
 | Blog in production | Ghost 6.72 + MySQL 8.4 are in `infra/compose.yaml` (slice 9). First-run owner setup and Content API key are in [LAUNCH_GUIDE.md](./deployment/LAUNCH_GUIDE.md). |
 | Shop in production | Implemented in Compose (`shop` storefront built from `shop/` via `infra/shop.Dockerfile`; external Saleor GraphQL at `shop.heff.industries`, channel `stageastuff`). No Saleor backend in this repo. Remaining: GHCR publish enabled/public + optional Saleor webhook wiring. |
 | Observability | Slice 10 not started. Phase 1 healthchecks exist; no uptime probe or disk alert. |
@@ -140,9 +140,11 @@ Short status:
   `wiki.` MediaWiki + MariaDB, `blog.` Ghost + MySQL, `shop.` Saleor Storefront
   (external Saleor API), `auth.` Keycloak + PostgreSQL, `parts.` Directus +
   PostgreSQL, Caddy TLS, `www`/`app` redirects.
-* **First-run human steps still pending:** forum/wiki/blog installers, Keycloak
-  users/groups/secret retrieval, Directus collections/roles, Ghost Content API key.
-* **Phased later:** observability (slice 10); per-service OIDC login migration
+* **First-run setup completed on both coolploy stacks (2027-01-01):** forum/wiki/blog
+  installers, Keycloak realm admin/groups/client secrets, Directus starter `parts`
+  collection + read-only role/token, Ghost Content API key (credentials in Vaultwarden).
+* **Phased later:** observability (slice 10); content authoring and SMTP/mail
+  configuration; per-service OIDC login migration
   and Saleor webhook wiring (slice 11 follow-ups). Ordered list:
   [production_plan.md §7](./deployment/production_plan.md#7-vertical-slices).
 

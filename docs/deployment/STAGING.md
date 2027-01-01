@@ -44,13 +44,23 @@ orders in that channel until a staging channel is configured.
 
 ## First run and data
 
-Staging starts with fresh named volumes (`stagea-staging_*`): NodeBB, MediaWiki,
-Ghost, Directus collections, and Keycloak users/groups are unconfigured just
-like a fresh production stack. Keycloak imports the staging realm file
-(`infra/realm-stagea-staging.json`, generated from the production realm with
-the staging redirect URIs) and Directus bootstraps its admin from `.env`.
-Secrets and the Directus/Keycloak admin credentials live in the Vaultwarden
-item **Stagea staging env (coolploy 10.30.0.140)**.
+Staging starts with fresh named volumes (`stagea-staging_*`). Keycloak imports
+the staging realm file (`infra/realm-stagea-staging.json`, generated from the
+production realm with the staging redirect URIs) and Directus bootstraps its
+admin from `.env`. First-run initialization was completed for both production
+and staging on 2027-01-01: NodeBB admin (guest search enabled), MediaWiki
+installer + persisted `LocalSettings.php`, Ghost owner + Content API key,
+Keycloak realm admin/group role mappings + confidential client secrets, and
+Directus `parts` collection + `Catalog Reader` policy/role + read-only API
+token (`shell@stageastuff.com`).
+
+- **Stagea production env (coolploy 10.30.0.140)** / **Stagea staging env
+  (coolploy 10.30.0.140)** — complete `.env` files (authoritative config).
+- **Stagea sub-app admin credentials — production (coolploy 10.30.0.140)** /
+  **Stagea sub-app admin credentials — staging (coolploy 10.30.0.140)** —
+  NodeBB, MediaWiki, Ghost, Keycloak, Directus credentials and the confidential
+  `forum-client`/`wiki-client`/`blog-client`/`shop-client`/`parts-client`
+  secrets.
 
 ## DNS and tailnet-only access
 

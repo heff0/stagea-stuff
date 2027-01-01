@@ -186,6 +186,7 @@ After the first successful `up`. Humans only — not part of `deploy.sh`.
 3. Redis host **`forum-redis`** (Compose service name, not `localhost`), port `6379`, password from `FORUM_REDIS_PASSWORD` in `infra/.env`.
 4. Public URL: `https://forum.stageastuff.com`.
 5. Finish so config lands in the `forum_data` volume. Later `up` must skip the wizard.
+6. Enable guest search for the Shell's federated search (NodeBB > Manage > Privileges > Global: grant `search:content`, `search:users`, and `search:tags` to `guests`; the coolploy stacks have this set). Without it, `/api/search` returns `401 not-authorised` to the Shell.
 
 ### 5.2 MediaWiki
 
@@ -206,7 +207,7 @@ docker compose -f infra/compose.yaml --env-file infra/.env restart wiki
 
 1. Open `https://blog.stageastuff.com/ghost/` and create the owner account.
 2. In Ghost admin: Settings → Integrations → custom integration → create a Content API key.
-3. Put the key in `infra/.env` as `GHOST_CONTENT_API_KEY`, then redeploy the Shell:
+3. Put the key in `infra/.env` as `GHOST_CONTENT_API_KEY`, then redeploy the Shell. Ghost 6's Content API key is the 26-character secret value (the `?key=` value that returns `/ghost/api/content/posts/` 200), not an `id:secret` pair:
 
 ```bash
 ./infra/deploy.sh --skip-git-pull --module shell
@@ -218,14 +219,14 @@ docker compose -f infra/compose.yaml --env-file infra/.env restart wiki
 
 1. `AUTH_DB_*` and `AUTH_ADMIN_*` in `infra/.env` bootstrap the stack; no web installer is required. First boot imports `services/auth/realm-stagea.json` (realm `stagea`, clients, roles, groups, and the `groups` mapper).
 2. Open `https://auth.stageastuff.com/admin/` and sign in with `AUTH_ADMIN_USERNAME` / `AUTH_ADMIN_PASSWORD` (master realm).
-3. Create realm users and assign groups; retrieve the confidential client secrets in Clients → Credentials and store them in the vault. Realm edits after first boot live in Keycloak, not the JSON seed.
+3. Create realm users and assign groups; retrieve the confidential client secrets in Clients → Credentials and store them in the vault. Realm edits after first boot live in Keycloak, not the JSON seed. On coolploy, both realms have an `admin` user in `global-admins` with realm role `global-admin`, group→role mappings for the admin/editor groups, and the confidential client secrets saved in the Vaultwarden sub-app credentials items.
 4. Per-service OIDC login migration is still an operator/slice-11 follow-up; details are in [services_setup.md §5](./services_setup.md#5-keycloak-sso-servicesauth).
 
 ### 5.5 Directus (parts)
 
 1. `PARTS_*` in `infra/.env` bootstraps the schema and the first admin user on first boot; no web wizard is required.
 2. Open `https://parts.stageastuff.com/admin/` and sign in with `PARTS_ADMIN_EMAIL` / `PARTS_ADMIN_PASSWORD`.
-3. Create the parts collections, roles, and API tokens used by the Shell/catalog. Uploads live in `parts_uploads`; details are in [services_setup.md §6](./services_setup.md#6-directus-parts-api-servicesparts-api).
+3. Create the parts collections, roles, and API tokens used by the Shell/catalog. Uploads live in `parts_uploads`; details are in [services_setup.md §6](./services_setup.md#6-directus-parts-api-servicesparts-api). On coolploy, both stacks have a starter `parts` collection, a read-only `Catalog Reader` policy/role with `read` permission on `parts`, and a `shell@stageastuff.com` API user whose static token is `directus_token` in the Vaultwarden credentials item.
 
 ### 5.6 Shop (storefront)
 

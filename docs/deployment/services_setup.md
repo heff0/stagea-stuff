@@ -183,7 +183,11 @@ Local defaults (dev-only): admin `admin` / `stagea-dev-only`, Postgres
    Clients → client → Credentials and store them in the vault).
 3. Open `https://auth.stageastuff.com/admin/` (`AUTH_ADMIN_*`, master
    realm), create realm users and group memberships for `stagea`, and complete
-   per-service OIDC login migration one service at a time.
+   per-service OIDC login migration one service at a time. On both coolploy
+   stacks, realm `stagea` has an `admin` user in `global-admins` with realm
+   role `global-admin`, and the admin/editor groups are mapped to the matching
+   per-client roles; the confidential client secrets are saved in the
+   Vaultwarden sub-app credentials items.
 4. Verify:
    `curl -fsS https://auth.stageastuff.com/realms/stagea/.well-known/openid-configuration`
    advertises issuer `https://auth.stageastuff.com/realms/stagea`.
@@ -231,7 +235,11 @@ Admin console: `http://localhost:8055/admin/` (dev defaults:
    Directus creates its system schema on first boot and bootstraps the admin
    user from `PARTS_ADMIN_EMAIL` / `PARTS_ADMIN_PASSWORD`.
 3. Sign in at `https://parts.stageastuff.com/admin/`, then create the parts
-   collections, roles, and API tokens the Shell/catalog will use.
+   collections, roles, and API tokens the Shell/catalog will use. Both coolploy
+   stacks include a starter `parts` collection (`part_number`, `name`, `slug`,
+   `description`, `category`, `generation`, `condition`, `price`, `currency`,
+   `in_stock`), a `Catalog Reader` policy/role with `read` permission, and a
+   `shell@stageastuff.com` API user with the static token from Vaultwarden.
 4. Verify `curl -fsS https://parts.stageastuff.com/server/ping` returns `pong`.
 
 Uploads persist in the `parts_uploads` named volume and extensions in

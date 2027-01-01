@@ -190,7 +190,7 @@ One-time, human. See [production_plan.md §5.5](../docs/deployment/production_pl
 2. Add `BLOG_DB_NAME`, `BLOG_DB_USER`, `BLOG_DB_PASSWORD`, and `BLOG_DB_ROOT_PASSWORD` to `infra/.env` (unique; `openssl rand -base64 32`). Do not reuse the wiki passwords.
 3. `DEPLOY_HEALTH_TIMEOUT=300 ./infra/deploy.sh`. If Caddy was already running, also `./infra/deploy.sh --skip-git-pull --module caddy` so `blog.stageastuff.com` is loaded.
 4. Open `https://blog.stageastuff.com/ghost/` and create the owner account.
-5. In Ghost admin, create a Content API key (Settings → Integrations → custom integration). Put it in `infra/.env` as `GHOST_CONTENT_API_KEY`, then `./infra/deploy.sh --skip-git-pull --module shell`.
+5. In Ghost admin, create a Content API key (Settings → Integrations → custom integration). Put it in `infra/.env` as `GHOST_CONTENT_API_KEY`, then `./infra/deploy.sh --skip-git-pull --module shell`. On Ghost 6 the working value is the 26-character key secret (not `id:secret`); verify with `curl -fsS "https://blog.stageastuff.com/ghost/api/content/posts/?key=$GHOST_CONTENT_API_KEY"`.
 
 Database host inside Compose is `blog-db` (not `localhost`). Database name, user, and password are `BLOG_DB_*`. Nothing publishes host port `2368` or MySQL `3306`.
 
@@ -206,7 +206,7 @@ No web wizard. `auth` imports `services/auth/realm-stagea.json` on first boot in
 
 ### First-run: Directus admin (parts)
 
-No web wizard. `parts` bootstraps the admin user from `PARTS_ADMIN_EMAIL`/`PARTS_ADMIN_PASSWORD` and creates the Directus system schema on first boot. Open `https://parts.stageastuff.com/admin/`, sign in, and create collections/roles/API tokens for the parts catalogue. `PARTS_KEY` and `PARTS_SECRET` must stay stable (session/field encryption). Uploads persist in `parts_uploads`; extensions in `parts_extensions`. Verify with `curl -fsS https://parts.stageastuff.com/server/ping` → `pong`.
+No web wizard. `parts` bootstraps the admin user from `PARTS_ADMIN_EMAIL`/`PARTS_ADMIN_PASSWORD` and creates the Directus system schema on first boot. Open `https://parts.stageastuff.com/admin/`, sign in, and create collections/roles/API tokens for the parts catalogue. Both coolploy stacks already have a starter `parts` collection (`part_number`, `name`, `slug`, `description`, `category`, `generation`, `condition`, `price`, `currency`, `in_stock`) and a read-only `Catalog Reader` policy/role with a `shell@stageastuff.com` static token. `PARTS_KEY` and `PARTS_SECRET` must stay stable (session/field encryption). Uploads persist in `parts_uploads`; extensions in `parts_extensions`. Verify with `curl -fsS https://parts.stageastuff.com/server/ping` → `pong`.
 
 ### First-run: Saleor Storefront (shop)
 
