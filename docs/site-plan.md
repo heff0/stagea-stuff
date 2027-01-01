@@ -14,12 +14,12 @@ This document describes the target architecture for the Stagea community platfor
 
 | Subdomain | Service | Upstream | Repo path | State |
 | --- | --- | --- | --- | --- |
-| `stageastuff.com` (apex) | Astro Shell / Shell Edge (global nav, auth-aware chrome) | Astro 6 + Tailwind 4 (in-house) | `shell/` | Active (SSR core, Federated Search engine, Scoped Auth Dashboard & Simulator). Production serves the Shell Edge on the apex. |
+| `stageastuff.com` (apex) | Astro Shell / Shell Edge (global nav, auth-aware chrome) | Astro 7 + Tailwind 4 (in-house) | `shell/` | Active (SSR core, Federated Search engine, Scoped Auth Dashboard & Simulator). Production serves the Shell Edge on the apex. |
 | `www.stageastuff.com` | Permanent redirect → `https://stageastuff.com` | Caddy | n/a | Production redirect |
 | `app.stageastuff.com` | Permanent redirect → `https://stageastuff.com` | Caddy | n/a | Production redirect (legacy hostname; do not serve the Shell here) |
-| `forum.stageastuff.com` | NodeBB | `github.com/NodeBB/NodeBB` | `forum/` | Implemented (submodule, `master`, pinned to `ac8bad8`) |
-| `wiki.stageastuff.com` | MediaWiki | `github.com/wikimedia/mediawiki` | `wiki/` | Implemented (submodule, `master`, pinned to `a0a8c14`) |
-| `blog.stageastuff.com` | Ghost | `github.com/TryGhost/Ghost` | `blog/` | Implemented (submodule, `main`, pinned to `06b62ae2`) |
+| `forum.stageastuff.com` | NodeBB | `github.com/NodeBB/NodeBB` | `forum/` | Implemented (submodule, `master`, pinned to `e10be67`) |
+| `wiki.stageastuff.com` | MediaWiki | `github.com/wikimedia/mediawiki` | `wiki/` | Implemented (submodule, `master`, pinned to `b38fec3`) |
+| `blog.stageastuff.com` | Ghost | `github.com/TryGhost/Ghost` | `blog/` | Implemented (submodule, `main`, pinned to `9f8def4`) |
 | `shop.stageastuff.com` | Saleor Storefront "Paper" | `github.com/saleor/storefront` | `shop/` | Implemented (submodule at the repo gitlink; Storefront `shop` service in production Compose, external Saleor GraphQL API, channel `stageastuff`) |
 | `auth.stageastuff.com` | Keycloak | `github.com/keycloak/keycloak` | `auth/`, `services/auth/` | Implemented (`services/auth/compose.yaml` local dev; production `auth` + `auth-db` in Compose; realm `stagea` imported from `services/auth/realm-stagea.json`; per-service OIDC login migration pending) |
 | `parts.stageastuff.com` | Directus parts catalogue | `github.com/directus/directus` | `parts/`, `services/parts-api/` | Implemented (`services/parts-api/compose.yaml` local dev; production `parts` + `parts-db` in Compose with `parts_uploads`/`parts_extensions`; starter `parts` collection and read-only `Catalog Reader` role/token configured on coolploy) |

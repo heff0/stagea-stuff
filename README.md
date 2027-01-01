@@ -9,9 +9,9 @@ Public domains this repo targets (apex is the **Astro Shell** / **Shell Edge**; 
 | Subdomain | Service | Upstream | Status in repo |
 | --- | --- | --- | --- |
 | `stageastuff.com` (apex) | Astro Shell / Shell Edge | local (`shell/`) | Active in `shell/`. Production Compose serves the apex. |
-| `forum.stageastuff.com` | NodeBB (Node.js + Redis/Mongo/Postgres) | `github.com/NodeBB/NodeBB` | Submodule at `forum/` (tracks `master`, pinned to `ba03a24`) |
-| `wiki.stageastuff.com` | MediaWiki (PHP) | `github.com/wikimedia/mediawiki` | Submodule at `wiki/` (tracks `master`, pinned to `01e5628`) |
-| `blog.stageastuff.com` | Ghost (Node.js, pnpm + Nx monorepo) | `github.com/TryGhost/Ghost` | Submodule at `blog/` (tracks `main`, pinned to `1562834`) |
+| `forum.stageastuff.com` | NodeBB (Node.js + Redis/Mongo/Postgres) | `github.com/NodeBB/NodeBB` | Submodule at `forum/` (tracks `master`, pinned to `e10be67`) |
+| `wiki.stageastuff.com` | MediaWiki (PHP) | `github.com/wikimedia/mediawiki` | Submodule at `wiki/` (tracks `master`, pinned to `b38fec3`) |
+| `blog.stageastuff.com` | Ghost (Node.js, pnpm + Nx monorepo) | `github.com/TryGhost/Ghost` | Submodule at `blog/` (tracks `main`, pinned to `9f8def4`) |
 | `shop.stageastuff.com` | Saleor Storefront "Paper" (Next.js 16 + GraphQL) | `github.com/saleor/storefront` | Submodule at `shop/` (tracks `main`, pinned to `f3c758aa`). Production Compose builds `infra/shop.Dockerfile` from it — external Saleor API. |
 | `auth.stageastuff.com` | Keycloak OIDC IdP | `github.com/keycloak/keycloak` | Implemented: official Keycloak 26.8.4 in Production Compose + realm seed `services/auth/realm-stagea.json`; local stack in `services/auth/`. OIDC login migration pending. |
 | `parts.stageastuff.com` | Directus Parts API | `github.com/directus/directus` | Implemented: official Directus 12.8.0 in Production Compose; local stack in `services/parts-api/`; collections/roles pending. |
@@ -42,24 +42,24 @@ stagea-stuff/
 ├── CONTRIBUTING.md
 ├── skills-lock.json        # Pinned content hashes for the caveman skill set
 ├── auth/                   # Keycloak OIDC IdP notes + links (config in services/auth/)
-├── blog/                   # Submodule → TryGhost/Ghost (main, pinned to 1562834)
+├── blog/                   # Submodule → TryGhost/Ghost (main, pinned to 9f8def4)
 ├── docs/                   # Project planning, ADRs, per-app setup notes
-├── forum/                  # Submodule → NodeBB/NodeBB (master, pinned to ba03a24)
+├── forum/                  # Submodule → NodeBB/NodeBB (master, pinned to e10be67)
 ├── infra/                  # Production compose + Caddy + deploy.sh; local Ghost wrappers (see infra/README.md)
 ├── packages/               # (empty) reserved for shared TS packages (ui, auth-client, …)
 ├── parts/                  # Directus Parts API notes + links (config in services/parts-api/)
 ├── services/               # Local dev compose + realm seed for auth/ and parts-api/
-├── shell/                  # Astro 6 + Tailwind 4 SSR app: end-user landing, planned search + login
+├── shell/                  # Astro 7 + Tailwind 4 SSR app: landing, federated search, auth work in progress
 ├── shop/                   # Submodule → saleor/storefront (main, pinned to f3c758aa)
-└── wiki/                   # Submodule → wikimedia/mediawiki (master, pinned to 01e5628)
+└── wiki/                   # Submodule → wikimedia/mediawiki (master, pinned to b38fec3)
 ```
 
 ## What Actually Exists Today
 
-- **Astro Shell (`shell/`)** — In-house Astro 6 + Tailwind 4 SSR app. Production serves it on the apex via `infra/compose.yaml`. See [`shell/README.md`](shell/README.md).
-- **Forum (`forum/`)** — NodeBB submodule at `master`/`ba03a24`. Ships `Dockerfile`, `dev.Dockerfile`, and three compose files (`docker-compose.yml`, `docker-compose-pgsql.yml`, `docker-compose-redis.yml`). Entry point is `./nodebb` (CLI wrapper around `app.js`).
-- **Wiki (`wiki/`)** — MediaWiki submodule at `master`/`01e5628`. Includes `docker-compose.yml`, `composer.json`, and the `mw-config/` web installer. `LocalSettings.php` is intentionally absent until you run the installer.
-- **Blog (`blog/`)** — Ghost monorepo submodule at `main`/`1562834`, managed with `pnpm@10.33.0` and Nx 22. Dev stack is driven by `compose.dev.yaml` plus opt-in overlays (`compose.dev.sqlite.yaml`, `compose.dev.mailgun.yaml`, `compose.dev.analytics.yaml`, `compose.dev.storage.yaml`). Ghost itself has inner submodules, which `pnpm setup` initialises.
+- **Astro Shell (`shell/`)** — In-house Astro 7 + Tailwind 4 SSR app. Production serves it on the apex via `infra/compose.yaml`. See [`shell/README.md`](shell/README.md).
+- **Forum (`forum/`)** — NodeBB submodule at `master`/`e10be67`. Ships `Dockerfile`, `dev.Dockerfile`, and three compose files (`docker-compose.yml`, `docker-compose-pgsql.yml`, `docker-compose-redis.yml`). Entry point is `./nodebb` (CLI wrapper around `app.js`).
+- **Wiki (`wiki/`)** — MediaWiki submodule at `master`/`b38fec3`. Includes `docker-compose.yml`, `composer.json`, and the `mw-config/` web installer. `LocalSettings.php` is intentionally absent until you run the installer.
+- **Blog (`blog/`)** — Ghost monorepo submodule at `main`/`9f8def4`, managed with `pnpm@10.33.0` and Nx 22. Dev stack is driven by `compose.dev.yaml` plus opt-in overlays (`compose.dev.sqlite.yaml`, `compose.dev.mailgun.yaml`, `compose.dev.analytics.yaml`, `compose.dev.storage.yaml`). Ghost itself has inner submodules, which `pnpm setup` initialises.
 - **Shop (`shop/`)** — Saleor storefront submodule at `main`/`f3c758aa`. Next.js 16 + React 19 + urql + Tailwind. Contents are only present after `git submodule update --init --recursive`. Production uses `infra/shop.Dockerfile` from the pinned tree and an external Saleor GraphQL API.
 - **Auth (`auth/`, `services/auth/`)** — Keycloak realm bootstrap (`realm-stagea.json`), local dev compose, and runbook. Production runs `auth` + `auth-db` from `infra/compose.yaml` at `auth.stageastuff.com`.
 - **Parts (`parts/`, `services/parts-api/`)** — Directus Parts API runbook and local dev compose. Production runs `parts` + `parts-db` from `infra/compose.yaml` at `parts.stageastuff.com`.
@@ -122,10 +122,10 @@ After init, verify all four submodules are populated and at the pinned commits:
 
 ```/dev/null/verify.sh#L1-6
 git submodule status
-# 1562834354966ab7e7330fcf25a82e522d4a0a19 blog
-# ba03a243d9570ffe0aa8cb0af77984cde6e87fe6 forum
+# 9f8def4367a6f375ccf83791497f7319c0f233b2 blog
+# e10be67aceaec0581fd130c6ef7b5e2f1e7f64f2 forum
 # f3c758aa593c2f92ddb79a2dfcf2a053ed4fe682 shop
-# 01e5628821c78d47fc665a9abb7bbcde02d34573 wiki
+# b38fec3c56191dfbb0a3d2e06edd5c53fe6cc816 wiki
 ```
 
 A leading `-` on any line means that submodule hasn't been initialised; a leading `+` means its working tree has moved ahead of the pinned commit.
@@ -189,7 +189,7 @@ pnpm install --frozen-lockfile
 pnpm dev               # http://localhost:4321/
 ```
 
-In-house Astro 6 + Tailwind 4 SSR app. Routes today: `/` (landing + service cards), `/search` (placeholder), `/account` (placeholder). The global navbar in `src/components/Header.astro` links forum / wiki / blog / shop at their `localhost:<port>` URLs and is rendered by every page. Full setup notes in `shell/README.md`.
+In-house Astro 7 + Tailwind 4 SSR app. Routes today: `/` (landing + service cards), `/search` (federated search with progressive AJAX), `/account` (placeholder pending OIDC login migration). The global navbar in `src/components/Header.astro` links forum / wiki / blog / shop at their `localhost:<port>` URLs and is rendered by every page. Full setup notes in `shell/README.md`.
 
 ### Shop — Saleor Storefront (`shop/`)
 
