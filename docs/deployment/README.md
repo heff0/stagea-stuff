@@ -12,7 +12,7 @@ The Stagea platform has **two distinct deployment targets**, and they share almo
 | :--- | :--- | :--- |
 | **Host** | Your workstation | One Linux VPS (Ubuntu 24.04) |
 | **Edge** | None — direct host port bindings | Caddy on `80`/`443`, automatic TLS |
-| **Access** | `localhost:<port>` per service, see the host matrix in §2 | Public subdomains only; no other ports exposed |
+| **Access** | `localhost:<port>` per service, see the host matrix in §2 | Tailnet-only via Caddy CT; see [TAILNET_ACCESS.md](./TAILNET_ACCESS.md) |
 | **Orchestration** | Per-app compose files, started individually | One `infra/compose.yaml` for the whole stack |
 | **Image source** | Built or run from **Submodules** and local source | Official upstream images; only the Astro Shell is built from this repo |
 | **Startup** | Multi-step, per service (see §3) | One command: `./infra/deploy.sh` |
