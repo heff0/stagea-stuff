@@ -101,7 +101,7 @@ docker compose -f infra/compose.yaml -f infra/compose.coolploy.yaml \
   --env-file infra/.env up -d
 ```
 
-`compose.coolploy.yaml` moves Caddy to internal HTTP-only `0.0.0.0:5314` and mounts `Caddyfile.coolploy` (Cloudflare edge TLS, HTTP→HTTPS via `CF-Visitor`, all service routes including `shop`/`auth`/`parts`). `deploy-coolploy.sh` builds only `shell`; build `shop` separately from a temporary checkout (`infra/shop.Dockerfile`) and tag it as `SHOP_IMAGE=stagea-shop:local` unless pulling the public GHCR image. The Cloudflare Tunnel ingress for every `*.stageastuff.com` host points at `http://<host>:5314`; no Access in front of public storefront/content.
+`compose.coolploy.yaml` moves Caddy to internal HTTP-only `127.0.0.1:5314` (loopback-only; the Cloudflare Tunnel connector is the only expected client) and mounts `Caddyfile.coolploy` (Cloudflare edge TLS, HTTP→HTTPS via `CF-Visitor`, all service routes including `shop`/`auth`/`parts`). `deploy-coolploy.sh` builds only `shell`; build `shop` separately from a temporary checkout (`infra/shop.Dockerfile`) and tag it as `SHOP_IMAGE=stagea-shop:local` unless pulling the public GHCR image. The Cloudflare Tunnel ingress for every `*.stageastuff.com` host points at `http://<host>:5314`; no Access in front of public storefront/content.
 
 Supporting commands (not part of the deploy path):
 

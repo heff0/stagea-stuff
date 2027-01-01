@@ -1,10 +1,11 @@
 # coolploy-specific override: host :80/:443 are owned by Dokploy Traefik.
-# Caddy becomes an internal HTTP-only router published on 0.0.0.0:5314,
-# reached by the Cloudflare Tunnel connector. TLS terminates at Cloudflare.
+# Caddy becomes an internal HTTP-only router published on loopback
+# 127.0.0.1:5314, reached only by the local Cloudflare Tunnel connector.
+# TLS terminates at Cloudflare.
 services:
   caddy:
     ports: !override
-      - "0.0.0.0:5314:80"
+      - "127.0.0.1:5314:80"
     volumes: !override
       - ./Caddyfile.coolploy:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
