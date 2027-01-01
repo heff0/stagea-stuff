@@ -65,12 +65,37 @@ fail() {
   exit 1
 }
 
+env_get() {
+  local key="$1"
+  local line=""
+  line="$(grep -E "^${key}=" "$ENV_FILE" | tail -n 1 || true)"
+  [[ -n "$line" ]] || return 1
+  local val="${line#*=}"
+  val="${val%$'\r'}"
+  if [[ "$val" == \"*\" && "$val" == *\" ]]; then
+    val="${val#\"}"
+    val="${val%\"}"
+  elif [[ "$val" == \'*\' && "$val" == *\' ]]; then
+    val="${val#\'}"
+    val="${val%\'}"
+  fi
+  printf '%s' "$val"
+}
+
 load_env() {
   [[ -f "$ENV_FILE" ]] || fail "$ENV_FILE missing"
-  set -a
-  # shellcheck disable=SC1090
-  source "$ENV_FILE"
-  set +a
+  # Parse only the keys restore.sh needs; do not source .env as shell code
+  # (values such as PUBLIC_SITE_NAME=Stagea Community are unquoted spaces).
+  local key val
+  for key in RESTIC_REPOSITORY RESTIC_PASSWORD AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY \
+    AWS_DEFAULT_REGION OBJECT_STORAGE_REGION RESTIC_PACK_SIZE; do
+    if val="$(env_get "$key")"; then
+      if [[ -z "${!key:-}" ]]; then
+        printf -v "$key" '%s' "$val"
+        export "$key"
+      fi
+    fi
+  done
 }
 
 require_restic_env() {

@@ -32,7 +32,6 @@ ENV_FILE="infra/.env"
 COMPOSE_FILE="infra/compose.yaml"
 COMPOSE=(docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE")
 PROJECT_NAME="stagea"
-STAGING="${STAGEA_BACKUP_STAGING:-/var/tmp/stagea-backup}"
 
 DO_INIT=0
 DO_LIST=0
@@ -57,10 +56,19 @@ fail() {
 
 load_env() {
   [[ -f "$ENV_FILE" ]] || fail "$ENV_FILE missing. Copy infra/.env.example, fill RESTIC_* and AWS_*, chmod 600."
-  set -a
-  # shellcheck disable=SC1090
-  source "$ENV_FILE"
-  set +a
+  # Parse only the keys backup.sh needs; do not source .env as shell code
+  # (values such as `PUBLIC_SITE_NAME=Stagea Community` are unquoted spaces).
+  local key val
+  for key in RESTIC_REPOSITORY RESTIC_PASSWORD AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY \
+    AWS_DEFAULT_REGION OBJECT_STORAGE_REGION RESTIC_PACK_SIZE \
+    RESTIC_KEEP_DAILY RESTIC_KEEP_WEEKLY RESTIC_KEEP_MONTHLY STAGEA_BACKUP_STAGING; do
+    if val="$(env_get "$key")"; then
+      if [[ -z "${!key:-}" ]]; then
+        printf -v "$key" '%s' "$val"
+        export "$key"
+      fi
+    fi
+  done
 }
 
 require_restic_env() {
@@ -225,6 +233,7 @@ run_backup() {
 }
 
 load_env
+STAGING="${STAGEA_BACKUP_STAGING:-/var/tmp/stagea-backup}"
 require_restic_env
 
 export RESTIC_REPOSITORY RESTIC_PASSWORD
