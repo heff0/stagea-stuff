@@ -5,12 +5,8 @@
  * environment-injected endpoints, returning a normalized search result set.
  */
 
-import {
-  FORUM_URL,
-  WIKI_URL,
-  BLOG_URL,
-  GHOST_CONTENT_API_KEY,
-} from "astro:env/server";
+import { GHOST_CONTENT_API_KEY } from "astro:env/server";
+import { FORUM_URL, WIKI_URL, BLOG_URL } from "~/lib/config";
 
 export type SearchSource = "forum" | "wiki" | "blog";
 

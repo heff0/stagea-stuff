@@ -1,0 +1,71 @@
+{
+	auto_https off
+}
+
+# Staging edge for coolploy. The public *.stageastuff.com Cloudflare Tunnel
+# ingress points the staging-* hostnames at http://10.30.0.140:5315; TLS ends
+# at Cloudflare exactly like production (Caddyfile.coolploy).
+:80 {
+	@http_scheme expression {http.request.header.CF-Visitor}.contains('"scheme":"http"')
+	redir @http_scheme https://{host}{uri} permanent
+
+	@shell host staging.stageastuff.com
+	handle @shell {
+		header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		reverse_proxy shell:4321 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	@forum host staging-forum.stageastuff.com
+	handle @forum {
+		header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		reverse_proxy forum:4567 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	@wiki host staging-wiki.stageastuff.com
+	handle @wiki {
+		header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		reverse_proxy wiki:80 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	@blog host staging-blog.stageastuff.com
+	handle @blog {
+		header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		reverse_proxy blog:2368 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	@shop host staging-shop.stageastuff.com
+	handle @shop {
+		header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		reverse_proxy shop:3000 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	@auth host staging-auth.stageastuff.com
+	handle @auth {
+		header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		reverse_proxy auth:8080 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	@parts host staging-parts.stageastuff.com
+	handle @parts {
+		header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		reverse_proxy parts:8055 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	handle {
+		respond "Not Found" 404
+	}
+}

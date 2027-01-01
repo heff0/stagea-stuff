@@ -22,6 +22,10 @@ COPY astro.config.mjs tsconfig.json ./
 COPY src/ ./src/
 COPY public/ ./public/
 
+# Canonical site origin; defaults to production so existing builds are unchanged.
+ARG PUBLIC_SITE_URL=https://stageastuff.com
+ENV PUBLIC_SITE_URL=${PUBLIC_SITE_URL}
+
 # Build the Astro site for SSR Node deployment
 RUN pnpm build
 

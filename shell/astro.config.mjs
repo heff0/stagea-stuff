@@ -1,4 +1,5 @@
 // @ts-check
+import process from "node:process";
 import { defineConfig, envField } from "astro/config";
 import node from "@astrojs/node";
 import tailwindcss from "@tailwindcss/vite";
@@ -7,7 +8,7 @@ import tailwindcss from "@tailwindcss/vite";
 // /api/* endpoints can run server logic. Static pages are still pre-rendered
 // where they make sense (set `export const prerender = true` per page).
 export default defineConfig({
-  site: "https://stageastuff.com",
+  site: process.env.PUBLIC_SITE_URL || "https://stageastuff.com",
   output: "server",
   adapter: node({ mode: "standalone" }),
   server: {
@@ -44,18 +45,18 @@ export default defineConfig({
       }),
       FORUM_URL: envField.string({
         context: "server",
-        access: "public",
-        default: "http://localhost:4567/",
+        access: "secret",
+        optional: true,
       }),
       WIKI_URL: envField.string({
         context: "server",
-        access: "public",
-        default: "http://localhost:8080/w/",
+        access: "secret",
+        optional: true,
       }),
       BLOG_URL: envField.string({
         context: "server",
-        access: "public",
-        default: "http://localhost:2368/",
+        access: "secret",
+        optional: true,
       }),
       SHOP_URL: envField.string({
         context: "server",
