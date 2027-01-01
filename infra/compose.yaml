@@ -120,6 +120,10 @@ services:
       forum-redis:
         condition: service_healthy
     expose: ["4567"]
+    # Forum SMTP uses the LAN Stalwart address because the public hostname is
+    # Cloudflare-proxied and does not serve port 465. TLS SNI stays stalwart.heff.industries.
+    extra_hosts:
+      - "stalwart.heff.industries:${STALWART_SMTP_HOST_IP:-10.30.0.219}"
     environment:
       url: ${FORUM_URL}
       database: redis
