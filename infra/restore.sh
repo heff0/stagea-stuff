@@ -67,17 +67,42 @@ fail() {
 
 load_env() {
   [[ -f "$ENV_FILE" ]] || fail "$ENV_FILE missing"
-  set -a
-  # shellcheck disable=SC1090
-  source "$ENV_FILE"
-  set +a
+  local line key value trimmed
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line="${line%$'\r'}"
+    trimmed="${line#"${line%%[![:space:]]*}"}"
+    [[ -z "$trimmed" || "$trimmed" == \#* ]] && continue
+    if [[ "$trimmed" == export[[:space:]]* ]]; then
+      trimmed="${trimmed#export}"
+      trimmed="${trimmed#"${trimmed%%[![:space:]]*}"}"
+    fi
+    [[ "$trimmed" == *=* ]] || continue
+    key="${trimmed%%=*}"
+    value="${trimmed#*=}"
+    key="${key%"${key##*[![:space:]]}"}"
+    key="${key#"${key%%[![:space:]]*}"}"
+    [[ "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+    if [[ "$value" == \"*\" && "$value" == *\" && ${#value} -ge 2 ]]; then
+      value="${value:1:${#value}-2}"
+    elif [[ "$value" == \'*\' && "$value" == *\' && ${#value} -ge 2 ]]; then
+      value="${value:1:${#value}-2}"
+    else
+      value="${value#"${value%%[![:space:]]*}"}"
+      value="${value%"${value##*[![:space:]]}"}"
+    fi
+    export "$key=$value"
+  done < "$ENV_FILE"
 }
 
 require_restic_env() {
   [[ -n "${RESTIC_REPOSITORY:-}" ]] || fail "RESTIC_REPOSITORY empty"
   [[ -n "${RESTIC_PASSWORD:-}" ]] || fail "RESTIC_PASSWORD empty"
-  [[ -n "${AWS_ACCESS_KEY_ID:-}" ]] || fail "AWS_ACCESS_KEY_ID empty"
-  [[ -n "${AWS_SECRET_ACCESS_KEY:-}" ]] || fail "AWS_SECRET_ACCESS_KEY empty"
+  case "${RESTIC_REPOSITORY}" in
+    s3:*)
+      [[ -n "${AWS_ACCESS_KEY_ID:-}" ]] || fail "AWS_ACCESS_KEY_ID empty (required for s3: RESTIC_REPOSITORY)"
+      [[ -n "${AWS_SECRET_ACCESS_KEY:-}" ]] || fail "AWS_SECRET_ACCESS_KEY empty (required for s3: RESTIC_REPOSITORY)"
+      ;;
+  esac
   command -v restic >/dev/null 2>&1 || fail "restic not on PATH"
 }
 
@@ -106,7 +131,8 @@ untar_volume() {
 load_env
 require_restic_env
 export RESTIC_REPOSITORY RESTIC_PASSWORD
-export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
+if [[ -n "${AWS_ACCESS_KEY_ID:-}" ]]; then export AWS_ACCESS_KEY_ID; fi
+if [[ -n "${AWS_SECRET_ACCESS_KEY:-}" ]]; then export AWS_SECRET_ACCESS_KEY; fi
 export AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-${OBJECT_STORAGE_REGION:-auto}}"
 
 if (( DO_LIST == 1 )); then
@@ -175,15 +201,9 @@ for _ in $(seq 1 90); do
   sleep 2
 done
 
-wiki_db="$(grep -E '^WIKI_DB_NAME=' "$ENV_FILE" | tail -n 1 | cut -d= -f2-)"
-wiki_user="$(grep -E '^WIKI_DB_USER=' "$ENV_FILE" | tail -n 1 | cut -d= -f2-)"
-wiki_pass="$(grep -E '^WIKI_DB_PASSWORD=' "$ENV_FILE" | tail -n 1 | cut -d= -f2-)"
-wiki_db="${wiki_db%\"}"
-wiki_db="${wiki_db#\"}"
-wiki_user="${wiki_user%\"}"
-wiki_user="${wiki_user#\"}"
-wiki_pass="${wiki_pass%\"}"
-wiki_pass="${wiki_pass#\"}"
+wiki_db="${WIKI_DB_NAME:-}"
+wiki_user="${WIKI_DB_USER:-}"
+wiki_pass="${WIKI_DB_PASSWORD:-}"
 
 if [[ -f "${DUMPS}/wiki-mariadb.sql" ]]; then
   echo "→ import MariaDB dump"
@@ -194,15 +214,9 @@ else
   echo "warn: no wiki-mariadb.sql in snapshot" >&2
 fi
 
-blog_db="$(grep -E '^BLOG_DB_NAME=' "$ENV_FILE" | tail -n 1 | cut -d= -f2-)"
-blog_user="$(grep -E '^BLOG_DB_USER=' "$ENV_FILE" | tail -n 1 | cut -d= -f2-)"
-blog_pass="$(grep -E '^BLOG_DB_PASSWORD=' "$ENV_FILE" | tail -n 1 | cut -d= -f2-)"
-blog_db="${blog_db%\"}"
-blog_db="${blog_db#\"}"
-blog_user="${blog_user%\"}"
-blog_user="${blog_user#\"}"
-blog_pass="${blog_pass%\"}"
-blog_pass="${blog_pass#\"}"
+blog_db="${BLOG_DB_NAME:-}"
+blog_user="${BLOG_DB_USER:-}"
+blog_pass="${BLOG_DB_PASSWORD:-}"
 
 if [[ -f "${DUMPS}/blog-mysql.sql" ]]; then
   echo "→ import MySQL dump"
@@ -213,12 +227,9 @@ else
   echo "warn: no blog-mysql.sql in snapshot" >&2
 fi
 
-auth_db="$(grep -E '^AUTH_DB_NAME=' "$ENV_FILE" | tail -n 1 | cut -d= -f2-)"
-auth_user="$(grep -E '^AUTH_DB_USER=' "$ENV_FILE" | tail -n 1 | cut -d= -f2-)"
-auth_pass="$(grep -E '^AUTH_DB_PASSWORD=' "$ENV_FILE" | tail -n 1 | cut -d= -f2-)"
-auth_db="${auth_db%\"}"; auth_db="${auth_db#\"}"
-auth_user="${auth_user%\"}"; auth_user="${auth_user#\"}"
-auth_pass="${auth_pass%\"}"; auth_pass="${auth_pass#\"}"
+auth_db="${AUTH_DB_NAME:-}"
+auth_user="${AUTH_DB_USER:-}"
+auth_pass="${AUTH_DB_PASSWORD:-}"
 
 if [[ -f "${DUMPS}/auth-postgres.sql" ]]; then
   echo "→ import PostgreSQL dump (auth-db)"
@@ -229,12 +240,9 @@ else
   echo "warn: no auth-postgres.sql in snapshot" >&2
 fi
 
-parts_db="$(grep -E '^PARTS_DB_NAME=' "$ENV_FILE" | tail -n 1 | cut -d= -f2-)"
-parts_user="$(grep -E '^PARTS_DB_USER=' "$ENV_FILE" | tail -n 1 | cut -d= -f2-)"
-parts_pass="$(grep -E '^PARTS_DB_PASSWORD=' "$ENV_FILE" | tail -n 1 | cut -d= -f2-)"
-parts_db="${parts_db%\"}"; parts_db="${parts_db#\"}"
-parts_user="${parts_user%\"}"; parts_user="${parts_user#\"}"
-parts_pass="${parts_pass%\"}"; parts_pass="${parts_pass#\"}"
+parts_db="${PARTS_DB_NAME:-}"
+parts_user="${PARTS_DB_USER:-}"
+parts_pass="${PARTS_DB_PASSWORD:-}"
 
 if [[ -f "${DUMPS}/parts-postgres.sql" ]]; then
   echo "→ import PostgreSQL dump (parts-db)"

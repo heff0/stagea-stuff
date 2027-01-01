@@ -16,8 +16,18 @@ Usage: ./infra/backup.sh [--init] [--list] [--help]
   --init     restic init (once per repository)
   --list     restic snapshots
 
-Env (infra/.env): RESTIC_REPOSITORY, RESTIC_PASSWORD, AWS_ACCESS_KEY_ID,
-AWS_SECRET_ACCESS_KEY, optional AWS_DEFAULT_REGION / RESTIC_PACK_SIZE.
+Env (infra/.env; parsed safely as KEY=VALUE, never sourced as shell):
+  Required: RESTIC_REPOSITORY, RESTIC_PASSWORD
+  s3: repositories also require AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY
+  (optional AWS_DEFAULT_REGION). Other restic backends (SFTP/B2/local/
+  rclone:...) use their normal restic env/auth; rclone WebDAV needs an
+  rclone remote configured on the host.
+  Optional: RESTIC_KEEP_DAILY/WEEKLY/MONTHLY, RESTIC_PACK_SIZE,
+  STAGEA_BACKUP_STAGING.
+
+Quote values containing spaces in infra/.env (for example
+PUBLIC_SITE_NAME="Stagea Community"); unquoted values are preserved literally
+by the parser.
 
 Retention: 7 daily, 4 weekly, 6 monthly (override with RESTIC_KEEP_*).
 Staging: /var/tmp/stagea-backup (overridden by STAGEA_BACKUP_STAGING).
@@ -57,17 +67,42 @@ fail() {
 
 load_env() {
   [[ -f "$ENV_FILE" ]] || fail "$ENV_FILE missing. Copy infra/.env.example, fill RESTIC_* and AWS_*, chmod 600."
-  set -a
-  # shellcheck disable=SC1090
-  source "$ENV_FILE"
-  set +a
+  local line key value trimmed
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line="${line%$'\r'}"
+    trimmed="${line#"${line%%[![:space:]]*}"}"
+    [[ -z "$trimmed" || "$trimmed" == \#* ]] && continue
+    if [[ "$trimmed" == export[[:space:]]* ]]; then
+      trimmed="${trimmed#export}"
+      trimmed="${trimmed#"${trimmed%%[![:space:]]*}"}"
+    fi
+    [[ "$trimmed" == *=* ]] || continue
+    key="${trimmed%%=*}"
+    value="${trimmed#*=}"
+    key="${key%"${key##*[![:space:]]}"}"
+    key="${key#"${key%%[![:space:]]*}"}"
+    [[ "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+    if [[ "$value" == \"*\" && "$value" == *\" && ${#value} -ge 2 ]]; then
+      value="${value:1:${#value}-2}"
+    elif [[ "$value" == \'*\' && "$value" == *\' && ${#value} -ge 2 ]]; then
+      value="${value:1:${#value}-2}"
+    else
+      value="${value#"${value%%[![:space:]]*}"}"
+      value="${value%"${value##*[![:space:]]}"}"
+    fi
+    export "$key=$value"
+  done < "$ENV_FILE"
 }
 
 require_restic_env() {
   [[ -n "${RESTIC_REPOSITORY:-}" ]] || fail "RESTIC_REPOSITORY is empty in $ENV_FILE"
   [[ -n "${RESTIC_PASSWORD:-}" ]] || fail "RESTIC_PASSWORD is empty in $ENV_FILE"
-  [[ -n "${AWS_ACCESS_KEY_ID:-}" ]] || fail "AWS_ACCESS_KEY_ID is empty (S3-compatible access key)"
-  [[ -n "${AWS_SECRET_ACCESS_KEY:-}" ]] || fail "AWS_SECRET_ACCESS_KEY is empty"
+  case "${RESTIC_REPOSITORY}" in
+    s3:*)
+      [[ -n "${AWS_ACCESS_KEY_ID:-}" ]] || fail "AWS_ACCESS_KEY_ID is empty (required for s3: RESTIC_REPOSITORY)"
+      [[ -n "${AWS_SECRET_ACCESS_KEY:-}" ]] || fail "AWS_SECRET_ACCESS_KEY is empty (required for s3: RESTIC_REPOSITORY)"
+      ;;
+  esac
   command -v restic >/dev/null 2>&1 || fail "restic not found on PATH. Install restic on the host (not in Compose)."
   if ! docker info >/dev/null 2>&1; then
     fail "Docker is not running"
@@ -228,7 +263,8 @@ load_env
 require_restic_env
 
 export RESTIC_REPOSITORY RESTIC_PASSWORD
-export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
+if [[ -n "${AWS_ACCESS_KEY_ID:-}" ]]; then export AWS_ACCESS_KEY_ID; fi
+if [[ -n "${AWS_SECRET_ACCESS_KEY:-}" ]]; then export AWS_SECRET_ACCESS_KEY; fi
 export AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-${OBJECT_STORAGE_REGION:-auto}}"
 
 if (( DO_INIT == 1 )); then
