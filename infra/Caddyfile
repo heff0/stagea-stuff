@@ -18,7 +18,11 @@ app.stageastuff.com {
 }
 
 forum.stageastuff.com {
-	reverse_proxy forum:4567
+	reverse_proxy forum:4567 {
+		# NodeBB sends its own HSTS and X-Powered-By; keep one HSTS and drop the banner.
+		header_down -Strict-Transport-Security
+		header_down -X-Powered-By
+	}
 	header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
 }
 
