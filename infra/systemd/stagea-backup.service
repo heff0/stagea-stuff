@@ -19,11 +19,12 @@ Requires=docker.service
 
 [Service]
 Type=oneshot
-User=deploy
-Group=deploy
+# Root because /opt/stagea/infra/.env is root-owned 0600 and backup.sh drives
+# docker compose; no separate deploy user is required on the host.
+User=root
+Group=root
 WorkingDirectory=/opt/stagea
-# Load secrets from the same file Compose uses (mode 0600).
-EnvironmentFile=/opt/stagea/infra/.env
+# backup.sh sources infra/.env itself (mode 0600).
 ExecStart=/opt/stagea/infra/backup.sh
 Nice=10
 IOSchedulingClass=best-effort

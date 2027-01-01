@@ -25,7 +25,7 @@ Module targets:
   auth    auth only; auth-db only if missing/unhealthy, or --with-db
   parts   parts only; parts-db only if missing/unhealthy, or --with-db
   shop    pull + up --no-deps shop
-  caddy   reload Caddyfile in-place, or recreate caddy only
+  caddy   recreate caddy only (refreshes bind-mounted Caddyfile inode)
 
 Escape hatch (always sufficient):
   docker compose -f infra/compose.yaml --env-file infra/.env up -d
@@ -403,18 +403,10 @@ wait_one() {
 }
 
 deploy_caddy() {
-  local status
-  status="$(health_of caddy)"
-  if [[ "$status" == "missing" ]]; then
-    echo "caddy is not running; starting caddy only"
-    "${COMPOSE[@]}" up -d --no-deps --remove-orphans caddy
-    return
-  fi
-  if "${COMPOSE[@]}" exec -T caddy caddy reload --config /etc/caddy/Caddyfile; then
-    echo "Caddy reloaded from bind-mounted Caddyfile (container not recreated)"
-    return
-  fi
-  echo "Caddy reload failed; recreating caddy only"
+  # The Caddyfile is a single-file bind mount. After git pull replaces that
+  # file's inode, an in-container `caddy reload` still reads the old inode,
+  # so recreate the container to guarantee the new bind-mounted file is seen.
+  echo "Recreating caddy to refresh bind-mounted Caddyfile"
   "${COMPOSE[@]}" up -d --no-deps --force-recreate --remove-orphans caddy
 }
 

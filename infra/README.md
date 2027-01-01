@@ -129,13 +129,21 @@ Nightly schedule is a **host systemd timer** (not a Compose sidecar — no `dock
 
 ```bash
 sudo cp infra/systemd/stagea-backup.service infra/systemd/stagea-backup.timer /etc/systemd/system/
-# edit User= / WorkingDirectory= if the clone is not /opt/stagea and user is not deploy
+# unit runs as root by default because /opt/stagea/infra/.env is root-owned 0600;
+# no separate deploy user is required. Edit WorkingDirectory= if the clone is not /opt/stagea.
 sudo systemctl daemon-reload
 sudo systemctl enable --now stagea-backup.timer
 systemctl list-timers stagea-backup.timer
 ```
 
 `RESTIC_PASSWORD` ≠ object-storage keys. Bucket provider ≠ VPS provider. Never `compose down -v` as a backup or restore step. `infra/.env` is not in the restic snapshot — password manager only.
+
+Local/dev checkouts can seed submodules at pinned gitlink SHAs without touching .env, volumes, or containers:
+
+```bash
+./infra/seed-submodules.sh --check   # report only; exit 1 if missing/dirty/mismatched
+./infra/seed-submodules.sh shop      # seed one path, or omit paths for all
+```
 
 ### Secrets
 
