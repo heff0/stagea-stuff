@@ -31,6 +31,9 @@
 		header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
 		reverse_proxy forum:4567 {
 			header_up X-Forwarded-Proto https
+			# Cloudflare provides the real client IP; overwrite spoofable forwarding headers.
+			header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
+			header_up X-Real-IP {http.request.header.CF-Connecting-IP}
 			# NodeBB sends its own HSTS and X-Powered-By; keep one HSTS and drop the banner.
 			header_down -Strict-Transport-Security
 			header_down -X-Powered-By
