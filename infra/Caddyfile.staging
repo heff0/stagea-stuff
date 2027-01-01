@@ -2,65 +2,132 @@
 	auto_https off
 }
 
+(stagea_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+	}
+}
 # Staging edge for coolploy. Caddy CT (tailnet-only) terminates TLS and proxies
 # the staging-* hostnames to http://10.30.0.140:5315.
+# Only the Caddy CT (10.30.0.10) and loopback may reach this origin directly.
 :80 {
+	import stagea_headers
 	@http_scheme expression {http.request.header.CF-Visitor}.contains('"scheme":"http"')
 	redir @http_scheme https://{host}{uri} permanent
 
-	@shell host staging.stageastuff.com
+	@shell {
+		host staging.stageastuff.com
+		remote_ip 10.30.0.10 127.0.0.1 ::1
+	}
 	handle @shell {
-		header Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		reverse_proxy shell:4321 {
 			header_up X-Forwarded-Proto https
+			header_down -Strict-Transport-Security
+			header_down -X-Powered-By
+			header_down -X-Content-Type-Options
+			header_down -X-Frame-Options
+			header_down -Referrer-Policy
+			header_down -Permissions-Policy
 		}
 	}
 
-	@forum host staging-forum.stageastuff.com
+	@forum {
+		host staging-forum.stageastuff.com
+		remote_ip 10.30.0.10 127.0.0.1 ::1
+	}
 	handle @forum {
-		header Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		reverse_proxy forum:4567 {
 			header_up X-Forwarded-Proto https
+			header_down -Strict-Transport-Security
+			header_down -X-Powered-By
+			header_down -X-Content-Type-Options
+			header_down -X-Frame-Options
+			header_down -Referrer-Policy
+			header_down -Permissions-Policy
 		}
 	}
 
-	@wiki host staging-wiki.stageastuff.com
+	@wiki {
+		host staging-wiki.stageastuff.com
+		remote_ip 10.30.0.10 127.0.0.1 ::1
+	}
 	handle @wiki {
-		header Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		reverse_proxy wiki:80 {
 			header_up X-Forwarded-Proto https
+			header_down -Strict-Transport-Security
+			header_down -X-Powered-By
+			header_down -X-Content-Type-Options
+			header_down -X-Frame-Options
+			header_down -Referrer-Policy
+			header_down -Permissions-Policy
 		}
 	}
 
-	@blog host staging-blog.stageastuff.com
+	@blog {
+		host staging-blog.stageastuff.com
+		remote_ip 10.30.0.10 127.0.0.1 ::1
+	}
 	handle @blog {
-		header Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		reverse_proxy blog:2368 {
 			header_up X-Forwarded-Proto https
+			header_down -Strict-Transport-Security
+			header_down -X-Powered-By
+			header_down -X-Content-Type-Options
+			header_down -X-Frame-Options
+			header_down -Referrer-Policy
+			header_down -Permissions-Policy
 		}
 	}
 
-	@shop host staging-shop.stageastuff.com
+	@shop {
+		host staging-shop.stageastuff.com
+		remote_ip 10.30.0.10 127.0.0.1 ::1
+	}
 	handle @shop {
-		header Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		reverse_proxy shop:3000 {
 			header_up X-Forwarded-Proto https
+			header_down -Strict-Transport-Security
+			header_down -X-Powered-By
+			header_down -X-Content-Type-Options
+			header_down -X-Frame-Options
+			header_down -Referrer-Policy
+			header_down -Permissions-Policy
 		}
 	}
 
-	@auth host staging-auth.stageastuff.com
+	@auth {
+		host staging-auth.stageastuff.com
+		remote_ip 10.30.0.10 127.0.0.1 ::1
+	}
 	handle @auth {
-		header Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		reverse_proxy auth:8080 {
 			header_up X-Forwarded-Proto https
+			header_down -Strict-Transport-Security
+			header_down -X-Powered-By
+			header_down -X-Content-Type-Options
+			header_down -X-Frame-Options
+			header_down -Referrer-Policy
+			header_down -Permissions-Policy
 		}
 	}
 
-	@parts host staging-parts.stageastuff.com
+	@parts {
+		host staging-parts.stageastuff.com
+		remote_ip 10.30.0.10 127.0.0.1 ::1
+	}
 	handle @parts {
-		header Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		reverse_proxy parts:8055 {
 			header_up X-Forwarded-Proto https
+			header_down -Strict-Transport-Security
+			header_down -X-Powered-By
+			header_down -X-Content-Type-Options
+			header_down -X-Frame-Options
+			header_down -Referrer-Policy
+			header_down -Permissions-Policy
 		}
 	}
 

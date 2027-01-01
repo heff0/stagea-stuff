@@ -4,52 +4,109 @@
 	# acme_ca https://acme-staging-v02.api.letsencrypt.org/directory
 }
 
+(stagea_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+	}
+}
+
 stageastuff.com {
-	reverse_proxy shell:4321
-	header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+	import stagea_headers
+	reverse_proxy shell:4321 {
+		header_down -Strict-Transport-Security
+		header_down -X-Powered-By
+		header_down -X-Content-Type-Options
+		header_down -X-Frame-Options
+		header_down -Referrer-Policy
+		header_down -Permissions-Policy
+	}
 }
 
 www.stageastuff.com {
+	import stagea_headers
 	redir https://stageastuff.com{uri} permanent
 }
 
 app.stageastuff.com {
+	import stagea_headers
 	redir https://stageastuff.com{uri} permanent
 }
 
 forum.stageastuff.com {
+	import stagea_headers
 	reverse_proxy forum:4567 {
 		# Cloudflare provides the real client IP; overwrite spoofable forwarding headers.
 		header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
 		header_up X-Real-IP {http.request.header.CF-Connecting-IP}
-		# NodeBB sends its own HSTS and X-Powered-By; keep one HSTS and drop the banner.
 		header_down -Strict-Transport-Security
 		header_down -X-Powered-By
+		header_down -X-Content-Type-Options
+		header_down -X-Frame-Options
+		header_down -Referrer-Policy
+		header_down -Permissions-Policy
 	}
-	header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
 }
 
 wiki.stageastuff.com {
-	reverse_proxy wiki:80
-	header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+	import stagea_headers
+	reverse_proxy wiki:80 {
+		header_down -Strict-Transport-Security
+		header_down -X-Powered-By
+		header_down -X-Content-Type-Options
+		header_down -X-Frame-Options
+		header_down -Referrer-Policy
+		header_down -Permissions-Policy
+	}
 }
 
 blog.stageastuff.com {
-	reverse_proxy blog:2368
-	header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+	import stagea_headers
+	reverse_proxy blog:2368 {
+		header_down -Strict-Transport-Security
+		header_down -X-Powered-By
+		header_down -X-Content-Type-Options
+		header_down -X-Frame-Options
+		header_down -Referrer-Policy
+		header_down -Permissions-Policy
+	}
 }
 
 shop.stageastuff.com {
-	reverse_proxy shop:3000
-	header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+	import stagea_headers
+	reverse_proxy shop:3000 {
+		header_down -Strict-Transport-Security
+		header_down -X-Powered-By
+		header_down -X-Content-Type-Options
+		header_down -X-Frame-Options
+		header_down -Referrer-Policy
+		header_down -Permissions-Policy
+	}
 }
 
 auth.stageastuff.com {
-	reverse_proxy auth:8080
-	header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+	import stagea_headers
+	reverse_proxy auth:8080 {
+		header_down -Strict-Transport-Security
+		header_down -X-Powered-By
+		header_down -X-Content-Type-Options
+		header_down -X-Frame-Options
+		header_down -Referrer-Policy
+		header_down -Permissions-Policy
+	}
 }
 
 parts.stageastuff.com {
-	reverse_proxy parts:8055
-	header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+	import stagea_headers
+	reverse_proxy parts:8055 {
+		header_down -Strict-Transport-Security
+		header_down -X-Powered-By
+		header_down -X-Content-Type-Options
+		header_down -X-Frame-Options
+		header_down -Referrer-Policy
+		header_down -Permissions-Policy
+	}
 }
