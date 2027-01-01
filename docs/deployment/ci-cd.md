@@ -120,6 +120,9 @@ Caddyfile rollback: `git checkout` the previous Caddyfile (or `git merge --ff-on
 ./infra/deploy.sh --module forum      # forum-redis, then forum
 ./infra/deploy.sh --module wiki       # wiki; wiki-db only if not healthy
 ./infra/deploy.sh --module wiki --with-db
+./infra/deploy.sh --module auth       # auth; auth-db only if not healthy
+./infra/deploy.sh --module parts      # parts; parts-db only if not healthy
+./infra/deploy.sh --module shop       # pull + up shop
 ./infra/deploy.sh --module caddy      # reload, or recreate caddy only
 ```
 
@@ -131,8 +134,8 @@ The script never runs `docker compose down` or `down -v`.
 
 ## 7. What is not in this pipeline
 
-* Building **Submodules** (`forum/`, `wiki/`, `blog/`, `shop/`).
-* Starting Ghost, Saleor, the **Keycloak OIDC IdP**, or the **Directus Parts API**.
+* Building **Submodules** on the deploy host (`forum/`, `wiki/`, `blog/`); CI does build the `shop/` image from its pinned submodule using `infra/shop.Dockerfile` and publishes it to GHCR.
+* Running a Saleor backend — Saleor is an external GraphQL service. GHCR publishing and per-module deploy do cover `shop`, `auth`, and `parts`.
 * Auto full-stack `./infra/deploy.sh` on every push to `main`.
 
 ---

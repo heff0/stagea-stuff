@@ -1,6 +1,6 @@
 # Stagea — Nissan Stagea Community Monorepo
 
-A single-repository bundle of the web services that power the Stagea community platform: a forum, a wiki, a blog, a storefront, an identity provider, and a parts catalogue. Each service is an upstream project pinned here as a Git submodule, wired together by shared infra and packages and kept consistent by the `.cursor/skills/` toolkit.
+A single-repository bundle of the web services that power the Stagea community platform: a forum, a wiki, a blog, a storefront, an identity provider, and a parts catalogue. Forum, wiki, blog, and shop are upstream projects pinned here as Git submodules; the Astro Shell, Keycloak realm setup, and Directus parts API live in this repo. Everything is wired together by shared infra and kept consistent by the `.cursor/skills/` toolkit.
 
 Starting from nothing: **[docs/install-guides.md](docs/install-guides.md)**. Picture of the running system: **[docs/architecture.md](docs/architecture.md)**. Canonical host map: **[docs/site-plan.md](docs/site-plan.md#2-subdomain-map)**.
 
@@ -12,9 +12,9 @@ Public domains this repo targets (apex is the **Astro Shell** / **Shell Edge**; 
 | `forum.stageastuff.com` | NodeBB (Node.js + Redis/Mongo/Postgres) | `github.com/NodeBB/NodeBB` | Submodule at `forum/` (tracks `master`, pinned to `ba03a24`) |
 | `wiki.stageastuff.com` | MediaWiki (PHP) | `github.com/wikimedia/mediawiki` | Submodule at `wiki/` (tracks `master`, pinned to `01e5628`) |
 | `blog.stageastuff.com` | Ghost (Node.js, pnpm + Nx monorepo) | `github.com/TryGhost/Ghost` | Submodule at `blog/` (tracks `main`, pinned to `1562834`) |
-| `shop.stageastuff.com` | Saleor Storefront "Paper" (Next.js 16 + GraphQL) | `github.com/saleor/storefront` | Submodule at `shop/` (tracks `main`, pinned to `8de1ae7`) |
-| `auth.stageastuff.com` | Keycloak OIDC IdP | `github.com/keycloak/keycloak` | Directory reserved (`auth/`), not yet populated |
-| `parts.stageastuff.com` | Directus Parts API | `github.com/directus/directus` | Directory reserved (`parts/`), not yet populated |
+| `shop.stageastuff.com` | Saleor Storefront "Paper" (Next.js 16 + GraphQL) | `github.com/saleor/storefront` | Submodule at `shop/` (tracks `main`, pinned to `f3c758aa`). Production Compose builds `infra/shop.Dockerfile` from it — external Saleor API. |
+| `auth.stageastuff.com` | Keycloak OIDC IdP | `github.com/keycloak/keycloak` | Implemented: official Keycloak 26.8.4 in Production Compose + realm seed `services/auth/realm-stagea.json`; local stack in `services/auth/`. OIDC login migration pending. |
+| `parts.stageastuff.com` | Directus Parts API | `github.com/directus/directus` | Implemented: official Directus 12.8.0 in Production Compose; local stack in `services/parts-api/`; collections/roles pending. |
 
 ## Table of Contents
 
@@ -27,7 +27,7 @@ Public domains this repo targets (apex is the **Astro Shell** / **Shell Edge**; 
 - [Clone & Initialise](#clone--initialise)
 - [Running Each App Locally](#running-each-app-locally)
 - [Updating a Submodule](#updating-a-submodule)
-- [Planned Services](#planned-services)
+- [Identity and Commerce (Phase 3)](#identity-and-commerce-phase-3)
 - [Docs](#docs)
 - [Contributing](#contributing)
 - [Licensing](#licensing)
@@ -41,16 +41,16 @@ stagea-stuff/
 ├── README.md
 ├── CONTRIBUTING.md
 ├── skills-lock.json        # Pinned content hashes for the caveman skill set
-├── auth/                   # (empty) reserved for Keycloak
+├── auth/                   # Keycloak OIDC IdP notes + links (config in services/auth/)
 ├── blog/                   # Submodule → TryGhost/Ghost (main, pinned to 1562834)
 ├── docs/                   # Project planning, ADRs, per-app setup notes
 ├── forum/                  # Submodule → NodeBB/NodeBB (master, pinned to ba03a24)
 ├── infra/                  # Production compose + Caddy + deploy.sh; local Ghost wrappers (see infra/README.md)
 ├── packages/               # (empty) reserved for shared TS packages (ui, auth-client, …)
-├── parts/                  # (empty) reserved for Directus parts catalogue
-├── services/               # (empty) reserved for backend service configs
+├── parts/                  # Directus Parts API notes + links (config in services/parts-api/)
+├── services/               # Local dev compose + realm seed for auth/ and parts-api/
 ├── shell/                  # Astro 6 + Tailwind 4 SSR app: end-user landing, planned search + login
-├── shop/                   # Submodule → saleor/storefront (main, pinned to 8de1ae7)
+├── shop/                   # Submodule → saleor/storefront (main, pinned to f3c758aa)
 └── wiki/                   # Submodule → wikimedia/mediawiki (master, pinned to 01e5628)
 ```
 
@@ -60,12 +60,14 @@ stagea-stuff/
 - **Forum (`forum/`)** — NodeBB submodule at `master`/`ba03a24`. Ships `Dockerfile`, `dev.Dockerfile`, and three compose files (`docker-compose.yml`, `docker-compose-pgsql.yml`, `docker-compose-redis.yml`). Entry point is `./nodebb` (CLI wrapper around `app.js`).
 - **Wiki (`wiki/`)** — MediaWiki submodule at `master`/`01e5628`. Includes `docker-compose.yml`, `composer.json`, and the `mw-config/` web installer. `LocalSettings.php` is intentionally absent until you run the installer.
 - **Blog (`blog/`)** — Ghost monorepo submodule at `main`/`1562834`, managed with `pnpm@10.33.0` and Nx 22. Dev stack is driven by `compose.dev.yaml` plus opt-in overlays (`compose.dev.sqlite.yaml`, `compose.dev.mailgun.yaml`, `compose.dev.analytics.yaml`, `compose.dev.storage.yaml`). Ghost itself has inner submodules, which `pnpm setup` initialises.
-- **Shop (`shop/`)** — Saleor storefront submodule at `main`/`8de1ae7`. Next.js 16 + React 19 + urql + Tailwind. Contents are only present after `git submodule update --init --recursive`.
-- **Infra (`infra/`)** — Production Phase 1 stack: `compose.yaml`, `Caddyfile`, `deploy.sh`, `.env.example`. Local Ghost wrappers (`blog-dev.sh`, `blog.override.yaml`) and `homepage/` still live here. See [`infra/README.md`](infra/README.md).
+- **Shop (`shop/`)** — Saleor storefront submodule at `main`/`f3c758aa`. Next.js 16 + React 19 + urql + Tailwind. Contents are only present after `git submodule update --init --recursive`. Production uses `infra/shop.Dockerfile` from the pinned tree and an external Saleor GraphQL API.
+- **Auth (`auth/`, `services/auth/`)** — Keycloak realm bootstrap (`realm-stagea.json`), local dev compose, and runbook. Production runs `auth` + `auth-db` from `infra/compose.yaml` at `auth.stageastuff.com`.
+- **Parts (`parts/`, `services/parts-api/`)** — Directus Parts API runbook and local dev compose. Production runs `parts` + `parts-db` from `infra/compose.yaml` at `parts.stageastuff.com`.
+- **Infra (`infra/`)** — Production Compose: `compose.yaml`, `Caddyfile`, `deploy.sh`, `.env.example`, plus the coolploy override (`compose.coolploy.yaml`, `Caddyfile.coolploy`, `deploy-coolploy.sh`). Local Ghost wrappers (`blog-dev.sh`, `blog.override.yaml`) and `homepage/` still live here. See [`infra/README.md`](infra/README.md).
 - **Docs (`docs/`)** — From-zero hub [`install-guides.md`](docs/install-guides.md), architecture map [`architecture.md`](docs/architecture.md), `site-plan.md`, `shop-setup.md`, `app_test_plan.md`, `wiki_options.md`, and a wiki-specific `CONTRIBUTING.md`.
 - **Skills (`.cursor/skills/`)** — Six skills, all activated via `ENABLED` marker files (see below).
 
-Empty reserved directories: `auth/`, `parts/`, `services/`, `packages/`. The **Keycloak OIDC IdP** and **Directus Parts API** are not populated. `infra/` is **not** empty.
+Empty reserved directory: `packages/`. `auth/`, `parts/`, and `services/` now hold the Phase 3 Keycloak/Directus bootstrap and local dev config; `infra/` holds the production stack.
 
 ## Cursor Skills
 
@@ -122,7 +124,7 @@ After init, verify all four submodules are populated and at the pinned commits:
 git submodule status
 # 1562834354966ab7e7330fcf25a82e522d4a0a19 blog
 # ba03a243d9570ffe0aa8cb0af77984cde6e87fe6 forum
-# 8de1ae7320b97a012ade6d88001af49bfe32bfb4 shop
+# f3c758aa593c2f92ddb79a2dfcf2a053ed4fe682 shop
 # 01e5628821c78d47fc665a9abb7bbcde02d34573 wiki
 ```
 
@@ -220,18 +222,16 @@ git commit -m "chore(<name>): bump submodule to <upstream>@<short-sha>"
 
 The same pattern documented in `docs/shop-setup.md` §2.3 applies to all four submodules. Include the upstream commit range in the PR body.
 
-## Planned Services
+## Identity and Commerce (Phase 3)
 
-These directories exist as placeholders only. No code has been committed to them yet. The intended contents, per `docs/site-plan.md`, are:
+The Phase 3 infrastructure is wired into `infra/compose.yaml`, `infra/Caddyfile`, `infra/.env.example`, `infra/deploy.sh`, backups, and CI:
 
-- `auth/` — **Keycloak OIDC IdP** configuration (Apache 2.0) for SSO across all subdomains.
-- `parts/` — **Directus Parts API** backing a Nissan Stagea parts catalogue.
-- `services/` — Per-service backend configs (e.g. `services/auth/`, `services/parts-api/`).
-- `packages/` — Shared TypeScript packages (`ui`, `auth-client`, `api-client`, `config`) consumed by the Astro shell and adapters.
+- `auth/` + `services/auth/` — Keycloak 26.8.4 (official image) with the `stagea` realm bootstrap seed and a local dev compose. Production host: `auth.stageastuff.com`.
+- `parts/` + `services/parts-api/` — Directus 12.8.0 (official image) with a local dev compose. Production host: `parts.stageastuff.com`.
+- `shop/` + `infra/shop.Dockerfile` — pinned Saleor storefront built by CI/GHCR and talking to an external Saleor GraphQL API. Production host: `shop.stageastuff.com`.
+- `packages/` — still **empty**; reserved for shared TypeScript packages (`ui`, `auth-client`, `api-client`, `config`) consumed by the Astro shell and adapters.
 
-`infra/` already holds the production Phase 1 stack (`compose.yaml`, `Caddyfile`, `deploy.sh`) plus the local Ghost override (`blog-dev.sh`). It is not a placeholder. Operator runbook: [`docs/deployment/GO_LIVE.md`](docs/deployment/GO_LIVE.md).
-
-Opening a PR that scaffolds any of the empty directories should also update `docs/site-plan.md` to reflect reality.
+Operator first-run steps are in [`docs/deployment/GO_LIVE.md`](docs/deployment/GO_LIVE.md) §5.4–§5.6 and [`infra/README.md`](infra/README.md). Per-service OIDC login migration remains a follow-up. Opening a PR that populates `packages/` should also update `docs/site-plan.md` to reflect reality.
 
 ## Docs
 

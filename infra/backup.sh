@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Logical dumps, then restic push of dumps + named-volume tars.
-# Includes Ghost MySQL + blog_content / blog_db_data (slice 9).
+# Includes Ghost MySQL + blog_content / blog_db_data (slice 9) and the Phase 3
+# Keycloak/Directus Postgres dumps + parts volumes (slice 11).
 # Separate from deploy.sh. Canonical capture list: docs/deployment/production_plan.md §8
 #
 # Prerequisites on the host: restic, docker compose v2, infra/.env filled.
@@ -11,7 +12,7 @@ usage() {
   cat <<'EOF'
 Usage: ./infra/backup.sh [--init] [--list] [--help]
 
-  (default)  Dump MariaDB + MySQL + Redis BGSAVE, tar named volumes, restic backup, forget
+  (default)  Dump MariaDB + MySQL + Postgres (auth/parts) + Redis BGSAVE, tar named volumes, restic backup, forget
   --init     restic init (once per repository)
   --list     restic snapshots
 
@@ -118,6 +119,8 @@ dump_logical() {
 
   local wiki_db wiki_user wiki_pass redis_pass
   local blog_db blog_user blog_pass
+  local auth_db auth_user auth_pass
+  local parts_db parts_user parts_pass
   wiki_db="$(env_get WIKI_DB_NAME)"
   wiki_user="$(env_get WIKI_DB_USER)"
   wiki_pass="$(env_get WIKI_DB_PASSWORD)"
@@ -125,12 +128,30 @@ dump_logical() {
   blog_db="$(env_get BLOG_DB_NAME)"
   blog_user="$(env_get BLOG_DB_USER)"
   blog_pass="$(env_get BLOG_DB_PASSWORD)"
+  auth_db="$(env_get AUTH_DB_NAME)"
+  auth_user="$(env_get AUTH_DB_USER)"
+  auth_pass="$(env_get AUTH_DB_PASSWORD)"
+  parts_db="$(env_get PARTS_DB_NAME)"
+  parts_user="$(env_get PARTS_DB_USER)"
+  parts_pass="$(env_get PARTS_DB_PASSWORD)"
 
   echo "→ MariaDB dump (wiki-db)"
   "${COMPOSE[@]}" exec -T wiki-db \
     mariadb-dump --single-transaction --routines --triggers \
     -u"$wiki_user" -p"$wiki_pass" "$wiki_db" \
     >"$dump_dir/wiki-mariadb.sql"
+
+  echo "→ PostgreSQL dump (auth-db)"
+  "${COMPOSE[@]}" exec -T -e PGPASSWORD="$auth_pass" auth-db \
+    pg_dump --clean --if-exists --no-owner --no-privileges \
+    -U "$auth_user" -d "$auth_db" \
+    >"$dump_dir/auth-postgres.sql"
+
+  echo "→ PostgreSQL dump (parts-db)"
+  "${COMPOSE[@]}" exec -T -e PGPASSWORD="$parts_pass" parts-db \
+    pg_dump --clean --if-exists --no-owner --no-privileges \
+    -U "$parts_user" -d "$parts_db" \
+    >"$dump_dir/parts-postgres.sql"
 
   # App user has no PROCESS privilege; skip tablespaces. Logical dump is the restore source.
   echo "→ MySQL dump (blog-db)"
@@ -168,6 +189,10 @@ run_backup() {
   tar_volume blog_content "${vols}/blog_content.tar.gz"
   # Logical dump is the restore source for MySQL; still snapshot data dir for forensics.
   tar_volume blog_db_data "${vols}/blog_db_data.tar.gz"
+  tar_volume auth_db_data "${vols}/auth_db_data.tar.gz"
+  tar_volume parts_db_data "${vols}/parts_db_data.tar.gz"
+  tar_volume parts_uploads "${vols}/parts_uploads.tar.gz"
+  tar_volume parts_extensions "${vols}/parts_extensions.tar.gz"
   tar_volume caddy_data "${vols}/caddy_data.tar.gz"
   tar_volume caddy_config "${vols}/caddy_config.tar.gz"
 

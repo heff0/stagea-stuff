@@ -1,8 +1,9 @@
 name: Per-module deploy
 
 # Path-filtered deploys on main. A Shell change publishes GHCR and restarts
-# only `shell`. Forum, wiki, and Caddy are left running unless their own
-# paths changed. compose.yaml edits never auto-bounce the full stack.
+# only `shell`; a shop/ change publishes the storefront image and restarts only
+# `shop`. Forum, wiki, blog, auth, parts, and Caddy are left running unless
+# their own paths changed. compose.yaml edits never auto-bounce the full stack.
 #
 # workflow_dispatch with module=all is the only CI path that runs a full
 # ./infra/deploy.sh. Missing deploy secrets still succeed (publish if needed).
@@ -21,6 +22,9 @@ on:
           - forum
           - wiki
           - blog
+          - auth
+          - parts
+          - shop
           - caddy
           - all
 
@@ -41,6 +45,9 @@ jobs:
       wiki: ${{ steps.set.outputs.wiki }}
       forum: ${{ steps.set.outputs.forum }}
       blog: ${{ steps.set.outputs.blog }}
+      auth: ${{ steps.set.outputs.auth }}
+      parts: ${{ steps.set.outputs.parts }}
+      shop: ${{ steps.set.outputs.shop }}
       compose: ${{ steps.set.outputs.compose }}
       deploy_scripts: ${{ steps.set.outputs.deploy_scripts }}
       all: ${{ steps.set.outputs.all }}
@@ -61,6 +68,16 @@ jobs:
               - 'infra/caddy/**'
             wiki:
               - 'infra/wiki/**'
+            auth:
+              - 'services/auth/**'
+              - 'auth/**'
+            parts:
+              - 'services/parts-api/**'
+              - 'parts/**'
+            shop:
+              - 'shop'
+              - 'shop/**'
+              - 'infra/shop.Dockerfile'
             compose:
               - 'infra/compose.yaml'
             deploy_scripts:
@@ -74,6 +91,9 @@ jobs:
           FILTER_SHELL: ${{ steps.filter.outputs.shell }}
           FILTER_CADDY: ${{ steps.filter.outputs.caddy }}
           FILTER_WIKI: ${{ steps.filter.outputs.wiki }}
+          FILTER_AUTH: ${{ steps.filter.outputs.auth }}
+          FILTER_PARTS: ${{ steps.filter.outputs.parts }}
+          FILTER_SHOP: ${{ steps.filter.outputs.shop }}
           FILTER_COMPOSE: ${{ steps.filter.outputs.compose }}
           FILTER_DEPLOY: ${{ steps.filter.outputs.deploy_scripts }}
         run: |
@@ -83,6 +103,9 @@ jobs:
           echo "wiki=false" >> "$GITHUB_OUTPUT"
           echo "forum=false" >> "$GITHUB_OUTPUT"
           echo "blog=false" >> "$GITHUB_OUTPUT"
+          echo "auth=false" >> "$GITHUB_OUTPUT"
+          echo "parts=false" >> "$GITHUB_OUTPUT"
+          echo "shop=false" >> "$GITHUB_OUTPUT"
           echo "compose=false" >> "$GITHUB_OUTPUT"
           echo "deploy_scripts=false" >> "$GITHUB_OUTPUT"
           echo "all=false" >> "$GITHUB_OUTPUT"
@@ -94,6 +117,9 @@ jobs:
               wiki) echo "wiki=true" >> "$GITHUB_OUTPUT" ;;
               forum) echo "forum=true" >> "$GITHUB_OUTPUT" ;;
               blog) echo "blog=true" >> "$GITHUB_OUTPUT" ;;
+              auth) echo "auth=true" >> "$GITHUB_OUTPUT" ;;
+              parts) echo "parts=true" >> "$GITHUB_OUTPUT" ;;
+              shop) echo "shop=true" >> "$GITHUB_OUTPUT" ;;
               all) echo "all=true" >> "$GITHUB_OUTPUT" ;;
             esac
             exit 0
@@ -105,6 +131,9 @@ jobs:
           if [ "${FILTER_SHELL:-false}" = "true" ]; then echo "shell=true" >> "$GITHUB_OUTPUT"; fi
           if [ "${FILTER_CADDY:-false}" = "true" ]; then echo "caddy=true" >> "$GITHUB_OUTPUT"; fi
           if [ "${FILTER_WIKI:-false}" = "true" ]; then echo "wiki=true" >> "$GITHUB_OUTPUT"; fi
+          if [ "${FILTER_AUTH:-false}" = "true" ]; then echo "auth=true" >> "$GITHUB_OUTPUT"; fi
+          if [ "${FILTER_PARTS:-false}" = "true" ]; then echo "parts=true" >> "$GITHUB_OUTPUT"; fi
+          if [ "${FILTER_SHOP:-false}" = "true" ]; then echo "shop=true" >> "$GITHUB_OUTPUT"; fi
           if [ "${FILTER_COMPOSE:-false}" = "true" ]; then echo "compose=true" >> "$GITHUB_OUTPUT"; fi
           if [ "${FILTER_DEPLOY:-false}" = "true" ]; then echo "deploy_scripts=true" >> "$GITHUB_OUTPUT"; fi
 
@@ -120,13 +149,13 @@ jobs:
           echo "Automatic full-stack deploy is disabled so a shared YAML edit cannot restart forum/wiki/caddy."
           echo "To apply compose changes, run on the host:"
           echo "  ./infra/deploy.sh --skip-git-pull"
-          echo "or use workflow_dispatch with module=all (full stack) or module=shell|forum|wiki|blog|caddy."
+          echo "or use workflow_dispatch with module=all (full stack) or module=shell|forum|wiki|blog|auth|parts|shop|caddy."
           echo "Global keys (networks, x-logging) require a full ./infra/deploy.sh --skip-git-pull."
 
   deploy-scripts-changed:
     name: deploy.sh notice
     needs: [changes]
-    if: needs.changes.outputs.deploy_scripts == 'true' && needs.changes.outputs.shell != 'true' && needs.changes.outputs.caddy != 'true' && needs.changes.outputs.wiki != 'true' && needs.changes.outputs.forum != 'true' && needs.changes.outputs.blog != 'true' && needs.changes.outputs.all != 'true'
+    if: needs.changes.outputs.deploy_scripts == 'true' && needs.changes.outputs.shell != 'true' && needs.changes.outputs.caddy != 'true' && needs.changes.outputs.wiki != 'true' && needs.changes.outputs.forum != 'true' && needs.changes.outputs.blog != 'true' && needs.changes.outputs.auth != 'true' && needs.changes.outputs.parts != 'true' && needs.changes.outputs.shop != 'true' && needs.changes.outputs.all != 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Script-only change
@@ -171,6 +200,51 @@ jobs:
             org.opencontainers.image.title=stagea-shell
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  publish-shop:
+    name: Publish stagea-shop to GHCR
+    needs: [changes]
+    if: needs.changes.outputs.shop == 'true' || needs.changes.outputs.all == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout (superproject)
+        uses: actions/checkout@v4
+
+      - name: Checkout shop submodule
+        run: git submodule update --init --depth 1 shop
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: ./shop
+          file: ./infra/shop.Dockerfile
+          push: true
+          build-args: |
+            NEXT_PUBLIC_SALEOR_API_URL=${{ vars.SALEOR_API_URL || 'https://shop.heff.industries/graphql/' }}
+            NEXT_PUBLIC_STOREFRONT_URL=${{ vars.SALEOR_STOREFRONT_URL || 'https://shop.stageastuff.com' }}
+            NEXT_PUBLIC_DEFAULT_CHANNEL=${{ vars.SALEOR_DEFAULT_CHANNEL || 'stageastuff' }}
+          tags: |
+            ghcr.io/heff0/stagea-shop:${{ github.sha }}
+            ghcr.io/heff0/stagea-shop:main
+          labels: |
+            org.opencontainers.image.source=https://github.com/heff0/stagea-stuff
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.title=stagea-shop
+          cache-from: type=gha,scope=shop
+          cache-to: type=gha,mode=max,scope=shop
 
   deploy-shell:
     name: Deploy shell
@@ -423,10 +497,161 @@ jobs:
             export DEPLOY_HEALTH_TIMEOUT="${DEPLOY_HEALTH_TIMEOUT:-300}"
             ./infra/deploy.sh --skip-git-pull --module blog
 
+  deploy-auth:
+    name: Deploy auth
+    needs: [changes]
+    if: needs.changes.outputs.auth == 'true'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: stagea-vps-deploy
+      cancel-in-progress: false
+    steps:
+      - name: Decide whether to SSH
+        id: gate
+        env:
+          DEPLOY_ENABLED: ${{ vars.DEPLOY_ENABLED }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          if [ "${DEPLOY_ENABLED}" != "true" ]; then
+            echo "SSH skipped: repository variable DEPLOY_ENABLED is not 'true'."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "${DEPLOY_HOST}" ] || [ -z "${DEPLOY_USER}" ] || [ -z "${DEPLOY_SSH_KEY}" ]; then
+            echo "SSH skipped: DEPLOY_HOST, DEPLOY_USER, or DEPLOY_SSH_KEY is unset."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: SSH deploy auth only
+        if: steps.gate.outputs.skip != 'true'
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/stagea' }}
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          command_timeout: 15m
+          envs: DEPLOY_PATH
+          script: |
+            set -euo pipefail
+            cd "$DEPLOY_PATH"
+            git fetch origin
+            git checkout main
+            git merge --ff-only origin/main
+            export DEPLOY_HEALTH_TIMEOUT="${DEPLOY_HEALTH_TIMEOUT:-300}"
+            ./infra/deploy.sh --skip-git-pull --module auth
+
+  deploy-parts:
+    name: Deploy parts
+    needs: [changes]
+    if: needs.changes.outputs.parts == 'true'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: stagea-vps-deploy
+      cancel-in-progress: false
+    steps:
+      - name: Decide whether to SSH
+        id: gate
+        env:
+          DEPLOY_ENABLED: ${{ vars.DEPLOY_ENABLED }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          if [ "${DEPLOY_ENABLED}" != "true" ]; then
+            echo "SSH skipped: repository variable DEPLOY_ENABLED is not 'true'."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "${DEPLOY_HOST}" ] || [ -z "${DEPLOY_USER}" ] || [ -z "${DEPLOY_SSH_KEY}" ]; then
+            echo "SSH skipped: DEPLOY_HOST, DEPLOY_USER, or DEPLOY_SSH_KEY is unset."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: SSH deploy parts only
+        if: steps.gate.outputs.skip != 'true'
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/stagea' }}
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          command_timeout: 15m
+          envs: DEPLOY_PATH
+          script: |
+            set -euo pipefail
+            cd "$DEPLOY_PATH"
+            git fetch origin
+            git checkout main
+            git merge --ff-only origin/main
+            export DEPLOY_HEALTH_TIMEOUT="${DEPLOY_HEALTH_TIMEOUT:-300}"
+            ./infra/deploy.sh --skip-git-pull --module parts
+
+  deploy-shop:
+    name: Deploy shop
+    needs: [changes, publish-shop]
+    if: needs.changes.outputs.shop == 'true' || needs.changes.outputs.all == 'true'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: stagea-vps-deploy
+      cancel-in-progress: false
+    steps:
+      - name: Decide whether to SSH
+        id: gate
+        env:
+          DEPLOY_ENABLED: ${{ vars.DEPLOY_ENABLED }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          if [ "${DEPLOY_ENABLED}" != "true" ]; then
+            echo "SSH skipped: repository variable DEPLOY_ENABLED is not 'true'. Image publish still ran."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "${DEPLOY_HOST}" ] || [ -z "${DEPLOY_USER}" ] || [ -z "${DEPLOY_SSH_KEY}" ]; then
+            echo "SSH skipped: DEPLOY_HOST, DEPLOY_USER, or DEPLOY_SSH_KEY is unset. Image publish still ran."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: SSH deploy shop only
+        if: steps.gate.outputs.skip != 'true'
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/stagea' }}
+          SHOP_IMAGE: ghcr.io/heff0/stagea-shop:${{ github.sha }}
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          command_timeout: 15m
+          envs: DEPLOY_PATH,SHOP_IMAGE
+          script: |
+            set -euo pipefail
+            cd "$DEPLOY_PATH"
+            git fetch origin
+            git checkout main
+            git merge --ff-only origin/main
+            export DEPLOY_HEALTH_TIMEOUT="${DEPLOY_HEALTH_TIMEOUT:-300}"
+            SHOP_IMAGE="$SHOP_IMAGE" ./infra/deploy.sh --skip-git-pull --module shop
+
   deploy-all:
     name: Deploy full stack
-    needs: [changes, publish-shell]
-    if: needs.changes.outputs.all == 'true' && (needs.publish-shell.result == 'success' || needs.publish-shell.result == 'skipped')
+    needs: [changes, publish-shell, publish-shop]
+    if: needs.changes.outputs.all == 'true' && (needs.publish-shell.result == 'success' || needs.publish-shell.result == 'skipped') && (needs.publish-shop.result == 'success' || needs.publish-shop.result == 'skipped')
     runs-on: ubuntu-latest
     concurrency:
       group: stagea-vps-deploy
@@ -459,12 +684,13 @@ jobs:
         env:
           DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/stagea' }}
           SHELL_IMAGE: ghcr.io/heff0/stagea-shell:${{ github.sha }}
+          SHOP_IMAGE: ghcr.io/heff0/stagea-shop:${{ github.sha }}
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
-          command_timeout: 20m
-          envs: DEPLOY_PATH,SHELL_IMAGE
+          command_timeout: 30m
+          envs: DEPLOY_PATH,SHELL_IMAGE,SHOP_IMAGE
           script: |
             set -euo pipefail
             cd "$DEPLOY_PATH"
@@ -472,4 +698,4 @@ jobs:
             git checkout main
             git merge --ff-only origin/main
             export DEPLOY_HEALTH_TIMEOUT="${DEPLOY_HEALTH_TIMEOUT:-300}"
-            SHELL_IMAGE="$SHELL_IMAGE" ./infra/deploy.sh --skip-git-pull
+            SHELL_IMAGE="$SHELL_IMAGE" SHOP_IMAGE="$SHOP_IMAGE" ./infra/deploy.sh --skip-git-pull

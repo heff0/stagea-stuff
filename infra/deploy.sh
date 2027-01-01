@@ -13,21 +13,24 @@ Usage: ./infra/deploy.sh [--check] [--skip-git-pull] [--module NAME] [--with-db]
               Skip git pull --ff-only (pinned rollbacks, or when CI already synced the checkout)
   --module NAME
               Deploy only that module. Does not recreate other services.
-              NAME is one of: shell | forum | wiki | blog | caddy
-  --with-db   With --module wiki or blog, also bounce that module's database
-              even if it is already healthy
+              NAME is one of: shell | forum | wiki | blog | auth | parts | shop | caddy
+  --with-db   With --module wiki|blog|auth|parts, also bounce that module's
+              database even if it is already healthy
 
 Module targets:
   shell   pull + up --no-deps shell
   forum   forum-redis then forum (forum depends on redis)
   wiki    wiki only; wiki-db only if missing/unhealthy, or --with-db
   blog    blog only; blog-db only if missing/unhealthy, or --with-db
+  auth    auth only; auth-db only if missing/unhealthy, or --with-db
+  parts   parts only; parts-db only if missing/unhealthy, or --with-db
+  shop    pull + up --no-deps shop
   caddy   reload Caddyfile in-place, or recreate caddy only
 
 Escape hatch (always sufficient):
   docker compose -f infra/compose.yaml --env-file infra/.env up -d
 
-Health wait default 120s; override with DEPLOY_HEALTH_TIMEOUT.
+Health wait default 180s; override with DEPLOY_HEALTH_TIMEOUT.
 
 Never runs compose down (or down -v). Unhealthy targets fail the script and leave the stack running.
 EOF
@@ -41,7 +44,7 @@ ENV_FILE="infra/.env"
 COMPOSE_FILE="infra/compose.yaml"
 COMPOSE=(docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE")
 
-SERVICES=(caddy shell forum forum-redis wiki wiki-db blog blog-db)
+SERVICES=(caddy shell forum forum-redis wiki wiki-db blog blog-db shop auth auth-db parts parts-db)
 TARGET_SERVICES=("${SERVICES[@]}")
 
 public_url() {
@@ -50,6 +53,9 @@ public_url() {
     forum) echo "https://forum.stageastuff.com" ;;
     wiki) echo "https://wiki.stageastuff.com" ;;
     blog) echo "https://blog.stageastuff.com" ;;
+    shop) echo "https://shop.stageastuff.com" ;;
+    auth) echo "https://auth.stageastuff.com" ;;
+    parts) echo "https://parts.stageastuff.com" ;;
     *) echo "—" ;;
   esac
 }
@@ -77,6 +83,23 @@ REQUIRED_KEYS=(
   BLOG_DB_USER
   BLOG_DB_PASSWORD
   BLOG_DB_ROOT_PASSWORD
+  NEXT_PUBLIC_SALEOR_API_URL
+  NEXT_PUBLIC_STOREFRONT_URL
+  NEXT_PUBLIC_DEFAULT_CHANNEL
+  SHOP_REVALIDATE_SECRET
+  SHOP_ORDER_VIEW_SECRET
+  AUTH_DB_NAME
+  AUTH_DB_USER
+  AUTH_DB_PASSWORD
+  AUTH_ADMIN_USERNAME
+  AUTH_ADMIN_PASSWORD
+  PARTS_DB_NAME
+  PARTS_DB_USER
+  PARTS_DB_PASSWORD
+  PARTS_KEY
+  PARTS_SECRET
+  PARTS_ADMIN_EMAIL
+  PARTS_ADMIN_PASSWORD
 )
 
 CHECK=0
@@ -91,7 +114,7 @@ while [[ $# -gt 0 ]]; do
     --with-db) WITH_DB=1; shift ;;
     --module)
       if [[ $# -lt 2 ]]; then
-        echo "error: --module requires a value: shell|forum|wiki|blog|caddy" >&2
+        echo "error: --module requires a value: shell|forum|wiki|blog|auth|parts|shop|caddy" >&2
         usage >&2
         exit 1
       fi
@@ -112,16 +135,16 @@ while [[ $# -gt 0 ]]; do
 done
 
 case "$MODULE" in
-  ""|shell|forum|wiki|blog|caddy) ;;
+  ""|shell|forum|wiki|blog|auth|parts|shop|caddy) ;;
   *)
-    echo "error: unknown --module: ${MODULE} (want shell|forum|wiki|blog|caddy)" >&2
+    echo "error: unknown --module: ${MODULE} (want shell|forum|wiki|blog|auth|parts|shop|caddy)" >&2
     usage >&2
     exit 1
     ;;
 esac
 
-if (( WITH_DB == 1 )) && [[ "$MODULE" != "wiki" && "$MODULE" != "blog" ]]; then
-  echo "error: --with-db is only valid with --module wiki or --module blog" >&2
+if (( WITH_DB == 1 )) && [[ "$MODULE" != "wiki" && "$MODULE" != "blog" && "$MODULE" != "auth" && "$MODULE" != "parts" ]]; then
+  echo "error: --with-db is only valid with --module wiki, blog, auth, or parts" >&2
   exit 1
 fi
 
@@ -192,8 +215,15 @@ preflight_docker() {
   if ! ver="$(docker compose version 2>/dev/null)"; then
     fail "Compose v2 is unavailable (docker compose version failed). Install the Compose v2 plugin; do not use docker-compose v1. Changing nothing."
   fi
-  if ! grep -Eq 'v?2[.]|[Vv]ersion:?[[:space:]]*2' <<<"$ver"; then
-    fail "Compose v2 is required; got: $ver. Changing nothing."
+  local ver_num
+  ver_num="$(sed -nE 's/.*[Vv]ersion:?[[:space:]]+v?([0-9]+)\.([0-9]+).*/\1 \2/p' <<<"$ver" | head -n 1)"
+  if [[ -z "$ver_num" ]]; then
+    fail "Could not parse Docker Compose version; got: $ver. Changing nothing."
+  fi
+  local major minor
+  read -r major minor <<<"$ver_num"
+  if (( major < 2 )); then
+    fail "Compose v2 or newer is required; got: $ver. Changing nothing."
   fi
 }
 
@@ -224,7 +254,7 @@ image_of() {
 }
 
 wait_healthy() {
-  local timeout="${DEPLOY_HEALTH_TIMEOUT:-120}"
+  local timeout="${DEPLOY_HEALTH_TIMEOUT:-180}"
   local start now elapsed
   start="$(date +%s)"
   echo "Waiting up to ${timeout}s for health checks (${TARGET_SERVICES[*]})..."
@@ -280,6 +310,9 @@ resolve_targets() {
     shell)
       TARGET_SERVICES=(shell)
       ;;
+    shop)
+      TARGET_SERVICES=(shop)
+      ;;
     caddy)
       TARGET_SERVICES=(caddy)
       ;;
@@ -318,6 +351,24 @@ resolve_targets() {
         fi
       fi
       ;;
+    auth|parts)
+      local db_svc="${MODULE}-db"
+      local app_svc="${MODULE}"
+      local db_health
+      if (( WITH_DB == 1 )); then
+        echo "${db_svc} included (--with-db)"
+        TARGET_SERVICES=("$db_svc" "$app_svc")
+      else
+        db_health="$(health_of "$db_svc")"
+        if [[ "$db_health" == "healthy" ]]; then
+          echo "${db_svc} is healthy; leaving it running (pass --with-db to bounce it)"
+          TARGET_SERVICES=("$app_svc")
+        else
+          echo "${db_svc} is ${db_health}; including ${db_svc} in this deploy"
+          TARGET_SERVICES=("$db_svc" "$app_svc")
+        fi
+      fi
+      ;;
   esac
 }
 
@@ -334,7 +385,7 @@ up_no_deps() {
   local svc
   for svc in "$@"; do
     echo "Starting ${svc} (--no-deps; other services left running)"
-    if [[ "$WITH_DB" -eq 1 ]] && { [[ "$MODULE" == "wiki" && "$svc" == "wiki-db" ]] || [[ "$MODULE" == "blog" && "$svc" == "blog-db" ]]; }; then
+    if [[ "$WITH_DB" -eq 1 ]] && { [[ "$MODULE" == "wiki" && "$svc" == "wiki-db" ]] || [[ "$MODULE" == "blog" && "$svc" == "blog-db" ]] || [[ "$MODULE" == "auth" && "$svc" == "auth-db" ]] || [[ "$MODULE" == "parts" && "$svc" == "parts-db" ]]; }; then
       "${COMPOSE[@]}" up -d --no-deps --force-recreate --remove-orphans "$svc"
     else
       "${COMPOSE[@]}" up -d --no-deps --remove-orphans "$svc"
@@ -372,6 +423,9 @@ up_module() {
     shell)
       up_no_deps shell
       ;;
+    shop)
+      up_no_deps shop
+      ;;
     caddy)
       deploy_caddy
       ;;
@@ -393,6 +447,13 @@ up_module() {
         wait_one blog-db
       fi
       up_no_deps blog
+      ;;
+    auth|parts)
+      if [[ "${TARGET_SERVICES[0]}" == "${MODULE}-db" ]]; then
+        up_no_deps "${MODULE}-db"
+        wait_one "${MODULE}-db"
+      fi
+      up_no_deps "${MODULE}"
       ;;
   esac
 }

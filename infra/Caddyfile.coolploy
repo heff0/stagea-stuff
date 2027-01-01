@@ -1,0 +1,80 @@
+{
+	auto_https off
+}
+
+:80 {
+	# Cloudflare edge only: redirect plain HTTP visitors to HTTPS. Cloudflare
+	# sends CF-Visitor on tunneled requests; LAN/health requests have no header.
+	@http_scheme expression {http.request.header.CF-Visitor}.contains('"scheme":"http"')
+	redir @http_scheme https://{host}{uri} permanent
+
+	@apex host stageastuff.com
+	handle @apex {
+		header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		reverse_proxy shell:4321 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	@www host www.stageastuff.com
+	handle @www {
+		redir https://stageastuff.com{uri} permanent
+	}
+
+	@app host app.stageastuff.com
+	handle @app {
+		redir https://stageastuff.com{uri} permanent
+	}
+
+	@forum host forum.stageastuff.com
+	handle @forum {
+		header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		reverse_proxy forum:4567 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	@wiki host wiki.stageastuff.com
+	handle @wiki {
+		header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		reverse_proxy wiki:80 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	@blog host blog.stageastuff.com
+	handle @blog {
+		header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		reverse_proxy blog:2368 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	@shop host shop.stageastuff.com
+	handle @shop {
+		header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		reverse_proxy shop:3000 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	@auth host auth.stageastuff.com
+	handle @auth {
+		header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		reverse_proxy auth:8080 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	@parts host parts.stageastuff.com
+	handle @parts {
+		header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		reverse_proxy parts:8055 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	handle {
+		respond "Not Found" 404
+	}
+}

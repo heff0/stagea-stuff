@@ -2,13 +2,13 @@
 
 Ordered path from an empty VPS to a **full public community site** with backups proven, **before** inviting users. Complements [GO_LIVE.md](./GO_LIVE.md) (Phase 1 copy-paste) and the [slice cards](./cards/README.md). For numbered dual-track steps (Proxmox KVM + provider-agnostic VPS) and the security control matrix, use **[ROLLOUT_PLAN.md](./ROLLOUT_PLAN.md)** (it supersedes same-host restore-drill wording here until gate G3 lands).
 
-**Goal:** apex + forum + wiki + blog are live over HTTPS, backups restore, then open traffic. Shop / Keycloak / Directus are **not** required for that bar (Phase 3; see §6).
+**Goal:** apex + forum + wiki + blog are live over HTTPS, backups restore, then open traffic. Shop / Keycloak / Directus are Phase 3 and are **not** required for that bar (see §6); they are now wired into `infra/compose.yaml`, so a full `./infra/deploy.sh` starts them too — deploy modules individually if you are holding Phase 3 back.
 
 ---
 
 ## 0. Submodules on the VPS — read this first
 
-Production does **not** build or run `forum/`, `wiki/`, `blog/`, or `shop/` from Submodule trees.
+Production does **not** build or run `forum/`, `wiki/`, `blog/`, or `shop/` from Submodule trees **on the VPS**. CI may build the `shop` image from its pinned submodule using `infra/shop.Dockerfile` and publish it to GHCR.
 
 | On the VPS | Do |
 | :--- | :--- |

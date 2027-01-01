@@ -16,7 +16,7 @@ Local development is a different target — see [Development Stack Deployment Gu
 
 ## 1. Purpose
 
-After one-time host setup, production is one command. This file is the operator checklist for the community core — **Astro Shell + forum + wiki + blog**. Saleor, the **Keycloak OIDC IdP**, and the **Directus Parts API** are later phases in the [plan](./production_plan.md); do not start them here.
+After one-time host setup, production is one command. This file is the operator checklist for the full Compose stack — **Astro Shell + forum + wiki + blog**, plus the Phase 3 **Shop storefront**, **Keycloak OIDC IdP**, and **Directus Parts API** wired in `infra/compose.yaml`. Saleor itself stays an external GraphQL backend (this repo runs no Saleor containers). Hosts that already use a reverse proxy/tunnel (the coolploy profile) use `infra/compose.coolploy.yaml` and `infra/deploy-coolploy.sh` as described in [`infra/README.md`](../../infra/README.md#coolploy-profile).
 
 Assumed artifacts (landed by the implementation pass; do not invent a second layout):
 
@@ -33,7 +33,7 @@ Assumed artifacts (landed by the implementation pass; do not invent a second lay
 ## 2. Prerequisites
 
 - [ ] Domain `stageastuff.com` at a registrar / DNS provider you can edit
-- [ ] Ubuntu 24.04 LTS VPS: **2 vCPU / 8 GB RAM / 80 GB disk** (any provider)
+- [ ] Ubuntu 24.04 LTS VPS: **2 vCPU / 8 GB RAM / 80 GB disk** (any provider). The full stack (Keycloak + Directus + storefront) adds roughly 1 GB steady-state and startup spikes; 4 GB hosts work only with the smaller profile and close memory monitoring.
 - [ ] Docker Engine **24+** and Compose **v2** (official apt repo, not distro `docker.io` / `docker-compose` v1)
 - [ ] This git repository (clone in §3; no **Submodules** on the host)
 
@@ -54,9 +54,12 @@ Point at the VPS public IPv4. TTL **300** while iterating. Add matching `AAAA` r
 | `A` | `forum` | Yes |
 | `A` | `wiki` | Yes |
 | `A` | `blog` | Yes (community core includes the blog) |
+| `A` | `shop` | Yes (Phase 3 storefront; external Saleor API required) |
+| `A` | `auth` | Yes (Phase 3 Keycloak OIDC IdP) |
+| `A` | `parts` | Yes (Phase 3 Directus Parts API) |
 | `A` | `app` | Optional (permanent redirect to apex when present) |
 
-`shop`, `auth`, and `parts` are **Phase 3** — not required for this go-live.
+On a reverse-proxy/tunnel host, point `shop`, `auth`, and `parts` at the tunnel or Caddy listener instead of a public A record, the same way as the other hosts.
 
 ```bash
 # Replace with the VPS IPv4. All listed hosts must match before first Caddy start.
@@ -65,6 +68,9 @@ dig +short www.stageastuff.com
 dig +short forum.stageastuff.com
 dig +short wiki.stageastuff.com
 dig +short blog.stageastuff.com
+dig +short shop.stageastuff.com
+dig +short auth.stageastuff.com
+dig +short parts.stageastuff.com
 ```
 
 ### 3.2 Host harden
@@ -141,8 +147,8 @@ Idempotent. A second run against a healthy stack is a no-op.
 | :--- | :--- |
 | `--check` | Preflight only (`.env` present / permissions / required keys; Docker + Compose v2). Changes nothing. |
 | `--skip-git-pull` | Skip `git pull --ff-only` (pinned rollback, or CI already synced the checkout). Still pulls images and reconciles the target. |
-| `--module shell\|forum\|wiki\|blog\|caddy` | Deploy that module only (`--no-deps`). A Shell change does not recreate forum, wiki, or blog. |
-| `--with-db` | With `--module wiki` or `--module blog`, bounce that module's database even if it is already healthy. |
+| `--module shell\|forum\|wiki\|blog\|auth\|parts\|shop\|caddy` | Deploy that module only (`--no-deps`). A Shell change does not recreate the other services. |
+| `--with-db` | With `--module wiki\|blog\|auth\|parts`, bounce that module's database even if it is already healthy. |
 
 Merges to `main` auto-deploy **only** the modules whose dedicated paths changed. That path, the GHCR image, and the GitHub secrets/vars are in **[ci-cd.md](./ci-cd.md)**. `infra/compose.yaml` edits do **not** auto-bounce the full stack.
 
@@ -160,6 +166,9 @@ Expected public URLs after a healthy Phase 1 up:
 | `https://forum.stageastuff.com` | NodeBB (wizard on first visit, then the forum) |
 | `https://wiki.stageastuff.com` | MediaWiki (installer on first visit, then the wiki) |
 | `https://blog.stageastuff.com` | Ghost (owner setup on first visit, then the blog) |
+| `https://shop.stageastuff.com` | Saleor storefront (needs an external Saleor GraphQL API) |
+| `https://auth.stageastuff.com` | Keycloak OIDC IdP (realm `stagea`; admin console at `/admin/`) |
+| `https://parts.stageastuff.com` | Directus Parts API (admin console at `/admin/`) |
 | `https://www.stageastuff.com` | Redirect → apex |
 | `https://app.stageastuff.com` | Redirect → apex (if the `app` record exists) |
 
@@ -204,6 +213,25 @@ docker compose -f infra/compose.yaml --env-file infra/.env restart wiki
 
 4. Mail is stub-disabled in Compose (`mail__transport=stub`, staff device verification off). Configure SMTP later if you want password resets and email delivery; full detail is in [LAUNCH_GUIDE.md](./LAUNCH_GUIDE.md).
 
+### 5.4 Keycloak (auth)
+
+1. `AUTH_DB_*` and `AUTH_ADMIN_*` in `infra/.env` bootstrap the stack; no web installer is required. First boot imports `services/auth/realm-stagea.json` (realm `stagea`, clients, roles, groups, and the `groups` mapper).
+2. Open `https://auth.stageastuff.com/admin/` and sign in with `AUTH_ADMIN_USERNAME` / `AUTH_ADMIN_PASSWORD` (master realm).
+3. Create realm users and assign groups; retrieve the confidential client secrets in Clients → Credentials and store them in the vault. Realm edits after first boot live in Keycloak, not the JSON seed.
+4. Per-service OIDC login migration is still an operator/slice-11 follow-up; details are in [services_setup.md §5](./services_setup.md#5-keycloak-sso-servicesauth).
+
+### 5.5 Directus (parts)
+
+1. `PARTS_*` in `infra/.env` bootstraps the schema and the first admin user on first boot; no web wizard is required.
+2. Open `https://parts.stageastuff.com/admin/` and sign in with `PARTS_ADMIN_EMAIL` / `PARTS_ADMIN_PASSWORD`.
+3. Create the parts collections, roles, and API tokens used by the Shell/catalog. Uploads live in `parts_uploads`; details are in [services_setup.md §6](./services_setup.md#6-directus-parts-api-servicesparts-api).
+
+### 5.6 Shop (storefront)
+
+1. No first-run wizard; the storefront only needs the external Saleor GraphQL endpoint and active channel configured by `NEXT_PUBLIC_SALEOR_API_URL`, `NEXT_PUBLIC_DEFAULT_CHANNEL`, and `NEXT_PUBLIC_STOREFRONT_URL`.
+2. `infra/shop.Dockerfile` applies the Next.js 16.4 `partialPrefetching` workaround; CI publishes the image, or build it manually on a host with the `shop/` submodule checked out and set `SHOP_IMAGE` to that tag.
+3. Verify `https://shop.stageastuff.com/` redirects to the configured channel and returns a complete response.
+
 ---
 
 ## 6. Verify
@@ -213,12 +241,16 @@ curl -I https://stageastuff.com/healthz
 curl -I https://forum.stageastuff.com
 curl -I https://wiki.stageastuff.com
 curl -I https://blog.stageastuff.com
+curl -I https://shop.stageastuff.com
+curl -I https://auth.stageastuff.com
+curl -I https://parts.stageastuff.com
 curl -I https://www.stageastuff.com
 curl -I https://app.stageastuff.com   # skip if no app record
 ```
 
 - [ ] Apex `/healthz` is HTTPS and succeeds (the **Astro Shell** health probe)
 - [ ] Forum, wiki, and blog return HTTPS (valid cert; not the Caddy or ACME error page)
+- [ ] Shop, auth, and parts return HTTPS; `auth` discovery advertises issuer `https://auth.stageastuff.com/realms/stagea`, and `parts` `/server/ping` returns `pong`
 - [ ] `www` (and `app` if present) redirect to the apex
 - [ ] `http://` on those hosts redirects to `https://`
 
@@ -230,9 +262,9 @@ curl -I https://app.stageastuff.com   # skip if no app record
 
 **Never** `docker compose down -v`. The `-v` flag deletes named volumes (forum posts, wiki revisions, `LocalSettings.php`, TLS material). Use `down` alone, or `stop`.
 
-**Never** build **Submodules** on the host and never `git submodule update --init`. Production runs official images for NodeBB and MediaWiki. Only the **Astro Shell** is built from this repository.
+**Never** build **Submodules** on the host and never `git submodule update --init`. Production runs official images for NodeBB, MediaWiki, Ghost, Keycloak, Directus, and their databases. The **Astro Shell** is built from `shell/` on the host (or pulled from GHCR); the **Shop** image is published by CI from the pinned `shop/` submodule using the repo-tracked `infra/shop.Dockerfile`, and can be built manually on a host only when that submodule is checked out.
 
-**Shop and SSO later.** Ghost + MySQL are part of the community-core stack; Saleor, the **Keycloak OIDC IdP**, and the **Directus Parts API** stay Phase 3 — do not add them to this host as part of go-live. Order is in the [plan](./production_plan.md#7-vertical-slices).
+**Phase 3 is wired in.** Keycloak, Directus, and the storefront are part of `infra/compose.yaml` and `./infra/deploy.sh`; Saleor remains external. Complete the first-run steps (§5.4–§5.6) and treat per-service OIDC login migration as its own follow-up per the [plan](./production_plan.md#7-vertical-slices).
 
 **CI/CD.** After go-live, set the deploy secrets/vars in [ci-cd.md](./ci-cd.md) so a Shell merge pulls `ghcr.io/heff0/stagea-shell:<sha>` and restarts only `shell`.
 
@@ -245,7 +277,7 @@ curl -I https://app.stageastuff.com   # skip if no app record
 | ACME / certificate failure | DNS not propagated, or Caddy started before the `A` records pointed here | `dig +short` every hostname; wait; then `./infra/deploy.sh` again. Optional: staging CA first (§3.5). |
 | Bind error on `80` / `443` | Something else on the host claimed those ports | Only Caddy binds host ports. `sudo ss -lntp \| grep -E ':80\|:443'` and stop the other process. |
 | `deploy.sh` refuses to start | `infra/.env` missing, world-readable, or a required key empty | `ls -l infra/.env` must be `600`. Compare keys to `infra/.env.example`. `--check` validates without changing anything. |
-| Unhealthy service | App or dependency failed after `up` | `docker compose -f infra/compose.yaml --env-file infra/.env ps` then `docker compose -f infra/compose.yaml logs -f <service>` (`caddy`, `shell`, `forum`, `forum-redis`, `wiki`, `wiki-db`, `blog`, `blog-db`). |
+| Unhealthy service | App or dependency failed after `up` | `docker compose -f infra/compose.yaml --env-file infra/.env ps` then `docker compose -f infra/compose.yaml logs -f <service>` (`caddy`, `shell`, `forum`, `forum-redis`, `wiki`, `wiki-db`, `blog`, `blog-db`, `shop`, `auth`, `auth-db`, `parts`, `parts-db`). |
 
 ---
 

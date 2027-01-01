@@ -1,0 +1,66 @@
+# Local development Directus stack for Stagea's Parts API.
+#   docker compose -f services/parts-api/compose.yaml up -d
+# Admin console: http://localhost:8055/admin/ (admin@stageastuff.com / stagea-dev-only)
+# The production stack is defined in infra/compose.yaml (parts + parts-db,
+# behind Caddy at https://parts.stageastuff.com, no published host ports).
+name: stagea-parts-dev
+
+services:
+  parts-db:
+    image: postgres:16.16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: directus
+      POSTGRES_USER: directus
+      POSTGRES_PASSWORD: stagea-dev-only
+    volumes:
+      - parts_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U directus -d directus"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  parts:
+    image: directus/directus:12.8.0
+    restart: unless-stopped
+    depends_on:
+      parts-db:
+        condition: service_healthy
+    ports:
+      - "8055:8055"
+    environment:
+      KEY: stagea-dev-key-change-me
+      SECRET: stagea-dev-secret-change-me
+      ADMIN_EMAIL: admin@stageastuff.com
+      ADMIN_PASSWORD: stagea-dev-only
+      PUBLIC_URL: http://localhost:8055
+      DB_CLIENT: pg
+      DB_HOST: parts-db
+      DB_PORT: "5432"
+      DB_DATABASE: directus
+      DB_USER: directus
+      DB_PASSWORD: stagea-dev-only
+      STORAGE_LOCAL_ROOT: /directus/uploads
+      WEBSOCKETS_ENABLED: "true"
+    volumes:
+      - parts_uploads:/directus/uploads
+      - parts_extensions:/directus/extensions
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8055/server/ping').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  parts_db_data:
+  parts_uploads:
+  parts_extensions:

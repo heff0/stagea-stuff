@@ -2,7 +2,7 @@
 
 The webstore frontend for `shop.stageastuff.com` lives in the `shop/` directory. It is the official [Saleor storefront "Paper"](https://github.com/saleor/storefront) integrated as a **Git submodule**, so upstream history stays tied to `github.com/saleor/storefront` while this repo tracks a pinned commit.
 
-As of this writing, the pinned commit is `be64a695e57e9cca0fccb2a53ff774c25b0bd109` on the upstream `main` branch. The stack is Next.js 16, React 19, urql 4, Tailwind 3, and `@saleor/auth-sdk` 1.0.
+As of this writing, the pinned commit is `f3c758aa593c2f92ddb79a2dfcf2a053ed4fe682` on the upstream `main` branch. The stack is Next.js 16, React 19, urql 4, Tailwind 3, and `@saleor/auth-sdk` 1.0.
 
 ## 1. Submodule Registration
 
@@ -36,7 +36,7 @@ git submodule update --init --recursive
 
 ```/dev/null/verify.sh#L1-3
 git submodule status shop
-# Expected: be64a695e57e9cca0fccb2a53ff774c25b0bd109 shop (heads/main)
+# Expected: f3c758aa593c2f92ddb79a2dfcf2a053ed4fe682 shop (heads/main)
 # A leading '-' means not initialised; a leading '+' means local commits ahead of the pin.
 ```
 
@@ -119,4 +119,5 @@ Optional variables for webhooks, multi-channel builds, and Saleor Apps are docum
 ## 6. Known Constraints
 
 - `shop/` must not be edited and committed back into the Stagea monorepo. Upstream changes happen in `saleor/storefront`; this repo only records the pinned commit.
+- Production builds use the repo-tracked `infra/shop.Dockerfile` (context `shop/`) so build-time workarounds such as the Next.js 16.4 `partialPrefetching: false` patch stay outside the submodule. Locally you can build it with `docker build -f infra/shop.Dockerfile -t stagea-shop:local shop`.
 - Local `shop/` patches can live in `packages/shop-adapter/` (planned, not yet scaffolded) so the submodule pointer stays clean.
