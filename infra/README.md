@@ -115,7 +115,8 @@ docker compose -f infra/compose.yaml --env-file infra/.env ps
 Separate from `./infra/deploy.sh`. Capture floor: [production_plan.md §8](../docs/deployment/production_plan.md#8-backup-and-restore-minimum).
 
 ```bash
-# once: install restic on the host, fill RESTIC_* + AWS_* in infra/.env
+# once: install restic on the host, fill RESTIC_REPOSITORY + RESTIC_PASSWORD
+# (and AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY for s3: targets) in infra/.env
 ./infra/backup.sh --init
 ./infra/backup.sh            # dump + restic push + forget
 ./infra/backup.sh --list
@@ -124,6 +125,8 @@ Separate from `./infra/deploy.sh`. Capture floor: [production_plan.md §8](../do
 ./infra/restore.sh --list
 ./infra/restore.sh <snapshot-id>
 ```
+
+`backup.sh`/`restore.sh` parse `infra/.env` as literal `KEY=VALUE` lines (they no longer `source` it as root, so values are never executed; quote values containing spaces, e.g. `PUBLIC_SITE_NAME="Stagea Community"`). `RESTIC_REPOSITORY` can be any restic backend: `s3:` (also needs `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`), `b2:`, `sftp:`, `local:`, or `rclone:<remote>:<path>` (restic has no native WebDAV backend; configure a restic rclone remote on the host if WebDAV is chosen). Set the matching backend env variables in `infra/.env` (host-only, mode 600) — never commit `infra/.env`.
 
 Nightly schedule is a **host systemd timer** (not a Compose sidecar — no `docker.sock`):
 
