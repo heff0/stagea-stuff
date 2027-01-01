@@ -19,6 +19,7 @@ RUN pnpm install --frozen-lockfile
 
 # Copy source code and config files
 COPY astro.config.mjs tsconfig.json ./
+COPY server.mjs ./
 COPY src/ ./src/
 COPY public/ ./public/
 
@@ -54,6 +55,7 @@ USER node
 COPY --chown=node:node --from=builder /app/dist/ ./dist/
 COPY --chown=node:node --from=builder /app/package.json ./
 COPY --chown=node:node --from=builder /app/pnpm-lock.yaml ./
+COPY --chown=node:node --from=builder /app/server.mjs ./
 
 # Install only production dependencies to keep the image slim
 RUN pnpm install --prod --frozen-lockfile
@@ -64,5 +66,5 @@ EXPOSE 4321
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=5 \
   CMD node -e "fetch('http://127.0.0.1:4321/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
-# Start the standalone Astro Node.js server
-CMD ["node", "./dist/server/entry.mjs"]
+# Start the standalone Astro Node.js server via graceful SIGTERM wrapper
+CMD ["node", "./server.mjs"]

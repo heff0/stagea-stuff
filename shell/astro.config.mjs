@@ -14,6 +14,10 @@ export default defineConfig({
   site: nodeEnv.PUBLIC_SITE_URL || "https://stageastuff.com",
   output: "server",
   adapter: node({ mode: "standalone" }),
+  prefetch: {
+    prefetchAll: false,
+    defaultStrategy: "hover",
+  },
   server: {
     host: "127.0.0.1",
     port: 4321,

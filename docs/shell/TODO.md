@@ -162,9 +162,9 @@ We must cleanly operate all platform services, either embedded/wrapped by the As
   - [x] Implement strict security checks verifying standard members are blocked from `/admin`.
   - [x] Implement parallel, asynchronous backend ping check monitor inside the admin panel.
   - [x] Build a cache-clear simulated command button (mock-demonstrating 12-factor one-off task execution).
-- [ ] **Task 3: CSS Theme Token Harmonization**
-  - [ ] Document design tokens mapping in `shell/src/styles/global.css`.
-  - [ ] Verify that custom Tailwind `@theme` attributes are cleanly referenced by all UI cards on the home page.
+- [x] **Task 3: CSS Theme Token Harmonization**
+  - [x] Document design tokens mapping in `shell/src/styles/global.css`.
+  - [x] Verify that custom Tailwind `@theme` attributes are cleanly referenced by all UI cards on the home page.
 
 ---
 
@@ -174,10 +174,10 @@ We have codified our prioritized remediation plan into standard **PRD Sprint Car
 
 1. 🔴 **[Sprint Card 1: Local OIDC JWKS Verification](./cards/card_1_jwks_auth.md)** — High-performance token validation inside server memory.
 2. 🔴 **[Sprint Card 2: Factor XII Administration Scripts](./cards/card_2_admin_tasks.md)** — Version-controlled database maintenance tasks.
-3. 🟡 **[Sprint Card 3: Node.js Graceful SIGTERM Handling](./cards/card_3_sigterm_handler.md)** — Robust connection draining and process disposability.
-4. 🟡 **[Sprint Card 4: AJAX Progressive Search Enhancement](./cards/card_4_ajax_search.md)** — Instant, animated in-place search queries.
-5. 🔵 **[Sprint Card 5: Astro Link Prefetching](./cards/card_5_link_prefetch.md)** — Speculative client-navigation preloading.
-6. 🔵 **[Sprint Card 6: Docker Container Sizing Limits](./cards/card_6_container_limits.md)** — Host resource safety boundaries and RAM caps.
+3. ✅ **[Sprint Card 3: Node.js Graceful SIGTERM Handling](./cards/card_3_sigterm_handler.md)** — Robust connection draining and process disposability.
+4. ✅ **[Sprint Card 4: AJAX Progressive Search Enhancement](./cards/card_4_ajax_search.md)** — Instant, animated in-place search queries.
+5. ✅ **[Sprint Card 5: Astro Link Prefetching](./cards/card_5_link_prefetch.md)** — Speculative client-navigation preloading.
+6. ✅ **[Sprint Card 6: Docker Container Sizing Limits](./cards/card_6_container_limits.md)** — Host resource safety boundaries and RAM caps.
 
 ---
 

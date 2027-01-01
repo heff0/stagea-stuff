@@ -57,6 +57,14 @@ services:
       dockerfile: Dockerfile
     image: ${SHELL_IMAGE:-ghcr.io/heff0/stagea-shell:main}
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M
+        reservations:
+          cpus: "0.10"
+          memory: 128M
     expose:
       - "4321"
     environment:

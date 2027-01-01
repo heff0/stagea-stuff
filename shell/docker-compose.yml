@@ -24,6 +24,14 @@ services:
       - AUTH_CLIENT_ID=${AUTH_CLIENT_ID:-shell-client}
       - AUTH_CLIENT_SECRET=${AUTH_CLIENT_SECRET:-placeholder-secret}
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M
+        reservations:
+          cpus: "0.10"
+          memory: 128M
     healthcheck:
       test:
         [

@@ -3,12 +3,12 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "description": "End-user-facing Stagea community shell. Landing page, federated search (planned), and OIDC login (planned).",
+  "description": "End-user-facing Stagea community shell. Landing page, federated search, and OIDC login (in progress).",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "start": "node ./dist/server/entry.mjs",
+    "start": "node ./server.mjs",
     "check": "astro check",
     "astro": "astro"
   },

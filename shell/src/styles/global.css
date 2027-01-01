@@ -1,7 +1,18 @@
 @import "tailwindcss";
 
 /* Stagea theme tokens. Tailwind 4 reads these out of @theme and exposes them
-   as utility classes (e.g. bg-bg, text-accent) and CSS variables. */
+   as utility classes (e.g. bg-bg, text-accent) and CSS variables.
+
+   Token mapping (used by shell pages/cards; keep new UI on these tokens):
+   --color-bg           page background / dark canvas
+   --color-surface      cards, panels, nav hover surfaces
+   --color-surface-hover elevated hover state
+   --color-border       card and divider borders
+   --color-text         primary copy and headings
+   --color-muted        supporting copy, labels, metadata
+   --color-accent       Stagea orange highlights, CTAs, links
+   --color-accent-soft  subtle accent badges/backgrounds
+   --font-display       Inter/system display stack */
 @theme {
   --color-bg: #0a0c0f;
   --color-surface: #14171c;

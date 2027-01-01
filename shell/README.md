@@ -11,19 +11,20 @@ End-user-facing Stagea Stuff community shell at `stageastuff.com` (apex). Per `d
 
 | Layer | Choice |
 | --- | --- |
-| Framework | Astro 6 (SSR via `@astrojs/node`, `mode: standalone`) |
+| Framework | Astro 7 (SSR via `@astrojs/node`, `mode: standalone`) |
 | Language | TypeScript (`astro/tsconfigs/strict`) |
 | Styling | Tailwind 4 via `@tailwindcss/vite` |
 | Package manager | pnpm 10 (Corepack) |
 | Node | 20 LTS or newer |
 
-The Astro `node` adapter is in place so `/search` and future `/api/*` routes can run server logic. Static pages still pre-render where useful — add `export const prerender = true;` to any page that doesn't need request-time data.
+The Astro `node` adapter is in place so `/search` and future `/api/*` routes can run server logic. `/search` progressively fetches the same SSR page in-place when JavaScript is available and falls back to a normal form submit. The production server runs through `server.mjs`, which drains in-flight connections on `SIGTERM`/`SIGINT` before exiting. Static pages still pre-render where useful — add `export const prerender = true;` to any page that doesn't need request-time data.
 
 ## What's in this scaffold
 
 ```/dev/null/layout.txt#L1-15
 shell/
-├── astro.config.mjs        # SSR + Tailwind + env schema (search/auth fields commented out)
+├── astro.config.mjs        # SSR + Tailwind + prefetch + env schema
+├── server.mjs              # graceful SIGTERM/SIGINT wrapper for standalone output
 ├── package.json            # @stagea/shell, pnpm scripts
 ├── tsconfig.json           # extends astro/strict, ~/ path alias
 ├── .env.example            # documented env contract
@@ -66,7 +67,7 @@ pnpm dev        # http://localhost:4321/
 Other scripts:
 
 - `pnpm build` — produce `dist/server/entry.mjs` + `dist/client/`.
-- `pnpm start` — `node ./dist/server/entry.mjs` (runs the standalone Node server).
+- `pnpm start` — `node ./server.mjs` (graceful wrapper around the standalone Node server).
 - `pnpm preview` — run the build locally without `node` directly.
 - `pnpm check` — `astro check` (type-check `.astro` + `.ts`).
 

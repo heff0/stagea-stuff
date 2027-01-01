@@ -75,6 +75,7 @@ const sources = [
       </div>
     )}
 
+    <div id="search-viewport">
     {hasSearched ? (
       <div>
         <div class="flex flex-wrap items-center justify-between border-b border-neutral-800 pb-4 mb-8 gap-4">
@@ -171,5 +172,51 @@ const sources = [
         </div>
       </div>
     )}
+    </div>
   </div>
+
+  <script>
+    function initProgressiveSearch() {
+      const form = document.querySelector('form[action="/search"]') as HTMLFormElement | null;
+      const input = form ? (form.querySelector('input[name="q"]') as HTMLInputElement | null) : null;
+      const viewport = document.getElementById("search-viewport");
+      if (!form || !input || !viewport) return;
+      if (form.dataset.progressiveBound === "1") return;
+      form.dataset.progressiveBound = "1";
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const query = input.value.trim();
+        if (!query) return;
+
+        viewport.classList.add("opacity-40", "transition-opacity", "duration-200");
+        const targetUrl = new URL(window.location.href);
+        targetUrl.searchParams.set("q", query);
+        window.history.pushState(null, "", targetUrl.toString());
+
+        try {
+          const response = await fetch(targetUrl.toString(), { headers: { "X-Requested-With": "fetch" } });
+          if (!response.ok) throw new Error("Search fetch failed.");
+          const htmlString = await response.text();
+          const incomingDoc = new DOMParser().parseFromString(htmlString, "text/html");
+          const incomingViewport = incomingDoc.getElementById("search-viewport");
+          if (!incomingViewport) throw new Error("Search viewport missing from response.");
+          viewport.innerHTML = incomingViewport.innerHTML;
+          const title = incomingDoc.querySelector("title");
+          if (title) document.title = title.textContent || document.title;
+        } catch (error) {
+          console.error("[AJAX Search] Failed to progressive-fetch results:", error);
+          window.location.href = targetUrl.toString();
+        } finally {
+          viewport.classList.remove("opacity-40");
+        }
+      });
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initProgressiveSearch);
+    } else {
+      initProgressiveSearch();
+    }
+  </script>
 </Layout>
