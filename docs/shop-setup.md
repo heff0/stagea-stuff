@@ -154,7 +154,7 @@ docker compose up -d --no-deps shop
 
 - Channel `stageastuff` uses `markAsPaidStrategy: TRANSACTION_FLOW` so Paper's Stripe transaction flow works.
 - The Saleor Stripe App is installed and currently returns a **test** publishable key for `stageastuff` (Stripe test mode). Enable real keys in the Stripe app before taking live orders.
-- The Stripe app stores Connect accounts per Saleor channel. Checkout fails with `Connected account is not ready` until the channel has an onboarded `ConnectAccount`: in Saleor Dashboard open **Apps → Stripe → Connect sellers** (`/config/connect`), create the account for channel `stageastuff`, and complete embedded Stripe onboarding. The existing test Connect account belongs to another channel.
+- The Stripe app stores a Connect account per Saleor channel. Channel `stageastuff` has Connect account `acct_1UsSAWL3beRlyXD4` in **restricted** status; checkout keeps failing with `Connected account is not ready` until its Stripe onboarding is finished. In Saleor Dashboard open **Apps → Stripe → Connect sellers** (`/config/connect`) and use **Onboard / Update details**, or open the account dashboard at `https://dashboard.stripe.com/acct_1UsSAWL3beRlyXD4/`.
 - `NEXT_PUBLIC_ENABLE_STRIPE_PAYMENTS=true` (see `infra/.env.example`) is passed both as a build arg and runtime env so the storefront enables Stripe Elements and the server-side transaction guard.
 - Dummy remains enabled in Saleor as a legacy gateway for the `test` channel; the storefront prefers Stripe when enabled.
 
