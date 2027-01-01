@@ -201,6 +201,7 @@ jobs:
             BLOG_URL=${{ vars.SHELL_BLOG_URL || 'https://blog.stageastuff.com/' }}
             SHOP_URL=${{ vars.SHELL_SHOP_URL || 'https://shop.stageastuff.com/' }}
             PARTS_API_URL=${{ vars.SHELL_PARTS_API_URL || 'https://parts.stageastuff.com' }}
+            SEARCH_API_URL=${{ vars.SHELL_SEARCH_API_URL || '' }}
           tags: |
             ghcr.io/heff0/stagea-shell:${{ github.sha }}
             ghcr.io/heff0/stagea-shell:main

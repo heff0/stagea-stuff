@@ -67,6 +67,7 @@ jobs:
             --build-arg BLOG_URL="https://blog.stageastuff.com/" \
             --build-arg SHOP_URL="https://shop.stageastuff.com/" \
             --build-arg PARTS_API_URL="https://parts.stageastuff.com" \
+            --build-arg SEARCH_API_URL="" \
             .
 
       - name: Smoke test baked public URLs
@@ -85,6 +86,8 @@ jobs:
           echo "$html" | grep -q 'https://forum.stageastuff.com/'
           echo "$html" | grep -q 'https://wiki.stageastuff.com/'
           echo "$html" | grep -q 'https://blog.stageastuff.com/'
+          # SHOP_URL/PARTS_API_URL/SEARCH_API_URL are passed as build args too, but
+          # currently unused by shell pages (tree-shaken), so assert only rendered links.
           if echo "$html" | grep -q 'localhost:'; then
             echo "error: localhost URL baked into production shell build" >&2
             exit 1
