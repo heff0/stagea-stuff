@@ -5,6 +5,9 @@
 # Build images only when asked:
 #   STAGEA_BUILD_SHELL=1 STAGEA_BUILD_SHOP=1 ./infra/deploy-staging.sh
 # Otherwise this just runs `compose up -d` with any passed arguments.
+# Set STAGEA_PULL=1 to fast-forward the current git branch from origin first;
+# if infra/Caddyfile.staging changed, Caddy is force-recreated because the
+# bind-mounted file is replaced by a new inode.
 set -eu
 cd "$(dirname "$0")/.."
 compose() {
@@ -14,6 +17,20 @@ compose() {
     -f infra/compose.staging.yaml \
     --env-file infra/.env "$@"
 }
+if [ "${STAGEA_PULL:-0}" = "1" ]; then
+  before=$(git rev-parse HEAD)
+  branch=$(git symbolic-ref --short -q HEAD || true)
+  if [ -z "$branch" ]; then
+    echo "staging checkout is detached; checkout a branch before STAGEA_PULL=1" >&2
+    exit 1
+  fi
+  git fetch origin "$branch"
+  git merge --ff-only FETCH_HEAD
+  after=$(git rev-parse HEAD)
+  if [ "$before" != "$after" ] && ! git diff --quiet "$before" "$after" -- infra/Caddyfile.staging; then
+    compose up -d --no-deps --force-recreate caddy
+  fi
+fi
 if [ "${STAGEA_BUILD_SHELL:-0}" = "1" ]; then
   compose build shell
 fi

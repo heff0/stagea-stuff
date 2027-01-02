@@ -18,6 +18,13 @@ volumes, host port, and hostnames:
 The staging overlay is `infra/compose.staging.yaml` + `infra/Caddyfile.staging`;
 the wrapper is `infra/deploy-staging.sh`.
 
+## Branch workflow
+
+The staging checkout at `/opt/stagea-staging` tracks the `staging` branch
+(not `main`; `main` is production and deploys only via the main-branch CI
+workflow). Cut feature branches from `main`, merge them to `staging` to test
+them, and promote `staging` back to `main` when they are ready for production.
+
 ## Deploy
 
 From `/opt/stagea-staging`:
@@ -26,9 +33,21 @@ From `/opt/stagea-staging`:
 # Normal day-2 start/recreate (no rebuilds):
 ./infra/deploy-staging.sh
 
+# Fetch the tracked branch, fast-forward it, and redeploy (rebuilds when asked):
+STAGEA_PULL=1 ./infra/deploy-staging.sh
+
 # Rebuild the repo-built images before starting:
-STAGEA_BUILD_SHELL=1 STAGEA_BUILD_SHOP=1 ./infra/deploy-staging.sh
+STAGEA_PULL=1 STAGEA_BUILD_SHELL=1 STAGEA_BUILD_SHOP=1 ./infra/deploy-staging.sh
+
+# Rebuild just the shell after a shell change:
+STAGEA_PULL=1 STAGEA_BUILD_SHELL=1 ./infra/deploy-staging.sh shell
 ```
+
+With `STAGEA_PULL=1`, if `infra/Caddyfile.staging` changed between the old and
+new HEAD, the wrapper force-recreates the Caddy container so it picks up the
+new bind-mounted file (a reload alone can keep the old inode). A dirty working
+tree or a diverged branch makes `git merge --ff-only` stop before anything is
+rebuilt.
 
 Start services selectively when needed, for example:
 
@@ -37,10 +56,12 @@ Start services selectively when needed, for example:
 ```
 
 The shop build expects the `shop/` source tree at `/opt/stagea-staging/shop`.
-Staging is a real git checkout of `main` with the pinned `shop` submodule
-initialized (the production host does not check out that submodule). The external Saleor GraphQL endpoint and channel are
-the same as production (`stageastuff`), so staging checkout tests create real
-orders in that channel until a staging channel is configured.
+Staging is a real git checkout of the `staging` branch with the pinned `shop`
+submodule initialized (the production host does not check out that submodule).
+The external Saleor GraphQL endpoint and channel are the same as production
+(`stageastuff`), so staging checkout tests create real orders in that channel
+until a staging channel is configured. The `staging` branch tracks the current
+`main` commit when nothing is being tested on staging.
 
 ## First run and data
 
@@ -75,6 +96,15 @@ the seven staging hostnames to `http://10.30.0.140:5315` (production stays on
 Tunnel connectors) receive `403 StageaStuff is tailnet only`. See
 [TAILNET_ACCESS.md](./TAILNET_ACCESS.md) for the full architecture, Caddy edge
 block, verification, and rollback.
+
+## Health check
+
+Use `https://staging.stageastuff.com/healthz` from the tailnet (expects 200).
+The origin also answers a hostless `GET http://10.30.0.140:5315/healthz`
+from the Caddy CT, loopback, coolploy itself, and the Kuma host
+(`10.30.0.87`), so Uptime Kuma monitor #94 can keep probing the LAN origin
+directly. Other services do not expose `/healthz` at the edge (their
+container healthchecks are internal).
 
 ## Shell config note
 

@@ -19,6 +19,23 @@
 	@http_scheme expression {http.request.header.CF-Visitor}.contains('"scheme":"http"')
 	redir @http_scheme https://{host}{uri} permanent
 
+	# Uptime Kuma monitor #94 probes the LAN origin without a Host header.
+	@health {
+		path /healthz
+		remote_ip 10.30.0.10 127.0.0.1 ::1 10.30.0.87 10.30.0.140
+	}
+	handle @health {
+		reverse_proxy shell:4321 {
+			header_up X-Forwarded-Proto https
+			header_down -Strict-Transport-Security
+			header_down -X-Powered-By
+			header_down -X-Content-Type-Options
+			header_down -X-Frame-Options
+			header_down -Referrer-Policy
+			header_down -Permissions-Policy
+		}
+	}
+
 	@shell {
 		host staging.stageastuff.com
 		remote_ip 10.30.0.10 127.0.0.1 ::1
