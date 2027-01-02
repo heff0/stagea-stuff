@@ -3,7 +3,7 @@
 #
 #   sudo cp infra/systemd/stagea-backup.service /etc/systemd/system/
 #   sudo cp infra/systemd/stagea-backup.timer /etc/systemd/system/
-#   # edit WorkingDirectory / User if the clone is not /opt/stagea
+#   # edit WorkingDirectory if the clone is not /opt/stagea
 #   sudo systemctl daemon-reload
 #   sudo systemctl enable --now stagea-backup.timer
 #   systemctl list-timers stagea-backup.timer
@@ -24,7 +24,7 @@ Type=oneshot
 User=root
 Group=root
 WorkingDirectory=/opt/stagea
-# backup.sh sources infra/.env itself (mode 0600).
+# backup.sh reads RESTIC_* / AWS_* from infra/.env (mode 0600) itself.
 ExecStart=/opt/stagea/infra/backup.sh
 Nice=10
 IOSchedulingClass=best-effort
