@@ -81,10 +81,20 @@ Start services selectively when needed, for example:
 The shop build expects the `shop/` source tree at `/opt/stagea-staging/shop`.
 Staging is a real git checkout of the `staging` branch with the pinned `shop`
 submodule initialized (the production host does not check out that submodule).
-The external Saleor GraphQL endpoint and channel are the same as production
-(`stageastuff`), so staging checkout tests create real orders in that channel
-until a staging channel is configured. The `staging` branch tracks the current
-`main` commit when nothing is being tested on staging.
+Staging uses its own Saleor channel `stageastuff-staging` on the shared external
+Saleor instance (`https://shop.heff.industries/graphql/`). Products, variants,
+prices, collections, and shipping methods were cloned from the production
+`stageastuff` channel, and the staging channel uses the same
+`TRANSACTION_FLOW` mark-as-paid strategy so Stripe transactions initialize.
+Staging `.env` sets `NEXT_PUBLIC_DEFAULT_CHANNEL=stageastuff-staging` and
+`NEXT_PUBLIC_ENABLE_STRIPE_PAYMENTS=true`; the Stripe Saleor app maps this
+channel to the existing test-mode Stripe config and the active test connected
+account. Staging checkouts are therefore Stripe test-mode and land in the
+staging channel, not production `stageastuff`. The Saleor database itself is
+still shared, so staging orders are real Saleor records in the staging
+channel; a fully separate Saleor instance remains future work. The `staging`
+branch tracks the current `main` commit when nothing is being tested on
+staging.
 
 ## First run and data
 
@@ -128,6 +138,28 @@ from the Caddy CT, loopback, coolploy itself, and the Kuma host
 (`10.30.0.87`), so Uptime Kuma monitor #94 can keep probing the LAN origin
 directly. Other services do not expose `/healthz` at the edge (their
 container healthchecks are internal).
+
+## Feature development sandbox
+
+- **Branch/deploy loop:** push to `staging`; coolploy auto-deploys within a
+  minute (shell rebuilt on `shell/` changes, shop rebuilt on `shop/` or
+  `infra/shop.Dockerfile` changes). Production/R320 is untouched.
+- **Commerce:** isolated `stageastuff-staging` Saleor channel and Stripe test
+  mode are wired; staging storefront is
+  `https://staging-shop.stageastuff.com`.
+- **Admin surfaces:** `staging-auth` (Keycloak), `staging-parts` (Directus),
+  `staging-forum`, `staging-wiki` (`/index.php`), `staging-blog` (`/ghost/`),
+  and `staging-shop` are tailnet-only via Caddy CT; credentials are in the
+  staging Vaultwarden item and `/root/stagea-subapp-admins.json` on coolploy
+  (`staging` section).
+- **Alerting/observability:** Kuma monitor #94 probes the staging origin
+  `/healthz`; homelab ntfy, Kuma, Grafana, Prometheus, and Loki remain
+  available. Staging containers currently log to Docker json-file only; add a
+  log shipper to this staging overlay when telemetry work starts.
+- **New feature areas (advertising, analytics/telemetry, cross-app admin,
+  security flows, events):** add supporting services to
+  `infra/compose.staging.yaml` and `infra/Caddyfile.staging` on the `staging`
+  branch first; keep production `main`/R320 unchanged until promoted.
 
 ## Shell config note
 
