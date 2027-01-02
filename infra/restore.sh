@@ -29,6 +29,9 @@ Does NOT:
 After restore, bring the throwaway stack up:
   docker compose -p stagea-restore -f infra/compose.yaml --env-file infra/.env up -d
 Then point a throwaway host / hosts file at it, or inspect via compose exec.
+
+On a host where 80/443 are owned by another proxy (e.g. Coolify on the
+production host), set STAGEA_RESTORE_SKIP_CADDY=1 so Caddy is not started.
 EOF
 }
 
@@ -270,8 +273,13 @@ else
   echo "warn: no parts-postgres.sql in snapshot" >&2
 fi
 
-echo "→ bring full throwaway stack up"
-"${COMPOSE[@]}" up -d --remove-orphans
+if [[ "${STAGEA_RESTORE_SKIP_CADDY:-0}" == "1" ]]; then
+  echo "→ bring throwaway stack up (skipping Caddy; host 80/443 owned elsewhere)"
+  "${COMPOSE[@]}" up -d --remove-orphans --scale caddy=0
+else
+  echo "→ bring full throwaway stack up"
+  "${COMPOSE[@]}" up -d --remove-orphans
+fi
 
 END_TS="$(date +%s)"
 ELAPSED=$((END_TS - START_TS))
@@ -293,6 +301,7 @@ Verify (production_plan §8):
 
 Tear down throwaway (does NOT use -v unless you add it — avoid -v on production):
   docker compose -p $PROJECT -f infra/compose.yaml --env-file infra/.env down
+  (add --scale caddy=0 to the up command when STAGEA_RESTORE_SKIP_CADDY=1)
 
 Staging left at: $STAGING (rm -rf when done)
 EOF

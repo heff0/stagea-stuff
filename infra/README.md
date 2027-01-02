@@ -123,6 +123,8 @@ Separate from `./infra/deploy.sh`. Capture floor: [production_plan.md §8](../do
 # restore drill into a throwaway Compose project (type the snapshot id to confirm)
 ./infra/restore.sh --list
 ./infra/restore.sh <snapshot-id>
+# on a host where Caddy cannot bind 80/443 (e.g. Coolify prod host):
+# STAGEA_RESTORE_SKIP_CADDY=1 ./infra/restore.sh <snapshot-id>
 ```
 
 Nightly schedule is a **host systemd timer** (not a Compose sidecar — no `docker.sock`):
