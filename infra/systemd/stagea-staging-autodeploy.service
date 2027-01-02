@@ -1,0 +1,26 @@
+# Polls /opt/stagea-staging (branch staging) once per timer tick and redeploys
+# when origin advances. Install on coolploy only:
+#
+#   sudo cp infra/systemd/stagea-staging-autodeploy.service /etc/systemd/system/
+#   sudo cp infra/systemd/stagea-staging-autodeploy.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now stagea-staging-autodeploy.timer
+
+[Unit]
+Description=Stagea staging auto-deploy (branch staging)
+Documentation=file:///opt/stagea-staging/docs/deployment/STAGING.md
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+WorkingDirectory=/opt/stagea-staging
+ExecStart=/opt/stagea-staging/infra/staging-autodeploy.sh
+TimeoutStartSec=900
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+Restart=no

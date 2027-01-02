@@ -49,6 +49,29 @@ new bind-mounted file (a reload alone can keep the old inode). A dirty working
 tree or a diverged branch makes `git merge --ff-only` stop before anything is
 rebuilt.
 
+### Auto-deploy from the staging branch
+
+The coolploy host runs `stagea-staging-autodeploy.timer` (every minute). It
+fetches origin `staging`; if the commit moved, it rebuilds the shell when
+`shell/` changed and the shop when `shop/` or `infra/shop.Dockerfile`
+changed, then runs the same `STAGEA_PULL=1` deploy path. A failed deploy is
+retried on the next tick until it succeeds. The last successfully deployed
+commit is recorded in `.git/stagea-staging-last-deploy`.
+
+Install/check on coolploy:
+
+```sh
+cp infra/systemd/stagea-staging-autodeploy.service /etc/systemd/system/
+cp infra/systemd/stagea-staging-autodeploy.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now stagea-staging-autodeploy.timer
+systemctl list-timers stagea-staging-autodeploy.timer
+journalctl -u stagea-staging-autodeploy.service -n 50
+```
+
+Staging is a host-native Compose project on coolploy (not a Coolify-panel
+application). The production host (R320 / `coolify-r32x`) is untouched.
+
 Start services selectively when needed, for example:
 
 ```sh
