@@ -295,7 +295,7 @@ Verify (production_plan §8):
   1. A known forum post is present on forum in this project
   2. A known wiki edit is present
   3. A known blog post is present (snapshots taken after slice 9)
-  4. Keycloak `stagea` realm + clients exist (auth-postgres.sql)
+  4. Keycloak \`stagea\` realm + clients exist (auth-postgres.sql)
   5. Directus admin/collections and uploads exist (parts-postgres.sql + parts_uploads)
   6. Compare elapsed seconds to the 2-hour RTO target
 
