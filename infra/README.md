@@ -138,6 +138,8 @@ systemctl list-timers stagea-backup.timer
 
 `RESTIC_PASSWORD` ≠ object-storage keys. Bucket provider ≠ VPS provider. Never `compose down -v` as a backup or restore step. `infra/.env` is not in the restic snapshot — password manager only.
 
+Optional `STAGEA_BACKUP_PING_URL` (Uptime Kuma push URL) is pinged `status=up` after a successful backup and `status=down` on failure; keep it in `infra/.env` (0600) and treat it as a secret.
+
 Local/dev checkouts can seed submodules at pinned gitlink SHAs without touching .env, volumes, or containers:
 
 ```bash
