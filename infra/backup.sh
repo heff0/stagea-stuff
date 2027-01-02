@@ -18,6 +18,7 @@ Usage: ./infra/backup.sh [--init] [--list] [--help]
 
 Env (infra/.env): RESTIC_REPOSITORY, RESTIC_PASSWORD, AWS_ACCESS_KEY_ID,
 AWS_SECRET_ACCESS_KEY, optional AWS_DEFAULT_REGION / RESTIC_PACK_SIZE.
+Optional STAGEA_BACKUP_PING_URL (Uptime Kuma push URL): pings up/down around a backup run.
 
 Retention: 7 daily, 4 weekly, 6 monthly (override with RESTIC_KEEP_*).
 Staging: /var/tmp/stagea-backup (overridden by STAGEA_BACKUP_STAGING).
@@ -61,7 +62,8 @@ load_env() {
   local key val
   for key in RESTIC_REPOSITORY RESTIC_PASSWORD AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY \
     AWS_DEFAULT_REGION OBJECT_STORAGE_REGION RESTIC_PACK_SIZE \
-    RESTIC_KEEP_DAILY RESTIC_KEEP_WEEKLY RESTIC_KEEP_MONTHLY STAGEA_BACKUP_STAGING; do
+    RESTIC_KEEP_DAILY RESTIC_KEEP_WEEKLY RESTIC_KEEP_MONTHLY STAGEA_BACKUP_STAGING \
+    STAGEA_BACKUP_PING_URL; do
     if val="$(env_get "$key")"; then
       if [[ -z "${!key:-}" ]]; then
         printf -v "$key" '%s' "$val"
@@ -80,6 +82,34 @@ require_restic_env() {
   if ! docker info >/dev/null 2>&1; then
     fail "Docker is not running"
   fi
+}
+
+ping_backup() {
+  local status="$1" msg="$2"
+  [[ -n "${STAGEA_BACKUP_PING_URL:-}" ]] || return 0
+  command -v curl >/dev/null 2>&1 || {
+    echo "warn: curl missing; cannot send backup ping" >&2
+    return 0
+  }
+  local sep="?"
+  if [[ "$STAGEA_BACKUP_PING_URL" == *"?"* ]]; then sep="&"; fi
+  if ! curl -fsS -m 10 --retry 1 --retry-delay 2 \
+    "${STAGEA_BACKUP_PING_URL}${sep}status=${status}&msg=${msg}" >/dev/null 2>&1; then
+    echo "warn: backup ping failed (status=${status})" >&2
+  fi
+}
+
+backup_exit() {
+  local rc=$?
+  trap - EXIT
+  if [[ "${BACKUP_PING_ARMED:-0}" == "1" ]]; then
+    if [[ "$rc" -eq 0 ]]; then
+      ping_backup up backup_ok
+    else
+      ping_backup down "backup_failed_rc_${rc}"
+    fi
+  fi
+  exit "$rc"
 }
 
 env_get() {
@@ -232,7 +262,12 @@ run_backup() {
   restic snapshots --tag stagea --latest 3
 }
 
+trap backup_exit EXIT
+
 load_env
+if (( ! DO_INIT && ! DO_LIST )); then
+  BACKUP_PING_ARMED=1
+fi
 STAGING="${STAGEA_BACKUP_STAGING:-/var/tmp/stagea-backup}"
 require_restic_env
 
